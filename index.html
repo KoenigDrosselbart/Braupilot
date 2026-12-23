@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Braupilot</title>
+<meta name="claude:search" content="Braupilot: lokale Brauerei-App fürs Handy. Sudhaus mit Sudplan, Sorten mit Rezept, Rohstofflager und Bedarfsplanung. Lagerkeller mit Tanks, Phasen, Messwerten, Umpumpen und Abfüllung in 10- und 30-Liter-Fässer. Fässer mit Vollgut-Bestand, Inventur, Abgängen, Leergut und Außenständen pro Kunde. Rechner für CO2, Spundungsdruck, Alkohol, Plato, Verschnitt, Speise, Bittere, Sudhausausbeute, Biersteuer. Berichte pro Monat für die Biersteuer.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Braupilot">
+<meta name="theme-color" content="#E9EDEA">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#E9EDEA;--surf:#F7F9F7;--ink:#1D2A2C;--mute:#5E6E70;--line:#CBD4D0;--acc:#2F5D50;--accInk:#fff;--warn:#B3362B;--ok:#2F7D4F;--well:#D5DEDA}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141B1C;--surf:#1E2829;--ink:#E4ECEA;--mute:#8FA3A1;--line:#2F3D3E;--acc:#6FB59F;--accInk:#0F1A17;--warn:#E5776B;--ok:#7CC79A;--well:#263234}}
+:root[data-theme="dark"]{--bg:#141B1C;--surf:#1E2829;--ink:#E4ECEA;--mute:#8FA3A1;--line:#2F3D3E;--acc:#6FB59F;--accInk:#0F1A17;--warn:#E5776B;--ok:#7CC79A;--well:#263234}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Barlow,-apple-system,"Helvetica Neue",Arial,sans-serif}
+#top{position:sticky;top:0;z-index:4;background:var(--bg);padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;max-width:560px;margin:0 auto}
+#app{max-width:560px;margin:0 auto;padding:4px 14px calc(110px + env(safe-area-inset-bottom,0px))}
+h1{font:700 32px/1 "Barlow Condensed",Impact,sans-serif;margin:0}
+.tt{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.seg{display:flex;gap:4px;background:var(--well);border-radius:12px;padding:4px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:1 0 auto;min-height:40px;padding:0 7px;border:0;background:transparent;border-radius:9px;font:700 17px "Barlow Condensed",sans-serif;color:var(--mute);cursor:pointer}
+.seg button.on{background:var(--surf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.sub{color:var(--mute);margin:0 0 12px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+button.card{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tank{display:flex;gap:14px;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+button.card.tank{padding:14px;background:var(--surf);border:1px solid var(--line)}
+.gauge{position:relative;flex:none;width:58px;height:116px;border-radius:12px;background:var(--well);border:1px solid var(--line);overflow:hidden}
+.fill{position:absolute;left:0;right:0;bottom:0;transition:height .3s}
+.pct{position:absolute;inset:0;display:grid;place-items:center;font:700 18px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.tinfo{flex:1;min-width:0}
+.tname{font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.sheet .tname{font-size:20px}
+.sorte{font-weight:600}
+.num{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin-top:6px}
+.num small{font:500 15px Barlow,sans-serif;color:var(--mute)}
+.hint{color:var(--mute);font-size:14px}
+.low{color:var(--warn);font-weight:600}
+.good{color:var(--ok);font-weight:600}
+button{font:inherit;color:inherit}
+.btn{background:var(--acc);color:var(--accInk);border:0;border-radius:12px;min-height:48px;padding:0 18px;font-weight:600;cursor:pointer}
+.btn.sm{min-height:40px;padding:0 14px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.4}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--surf);border-radius:12px;padding:8px 12px;min-height:48px;text-align:left;cursor:pointer}
+.chip.sm{min-height:38px;padding:6px 12px;font-weight:600}
+.chip.on{border-color:var(--acc);box-shadow:inset 0 0 0 2px var(--acc)}
+.chip b{display:block;font:700 18px/1.1 "Barlow Condensed",sans-serif}
+.step{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.step .l{font:700 22px "Barlow Condensed",sans-serif}
+.ctl{display:flex;align-items:center;gap:6px}
+.ctl button{width:56px;height:56px;border-radius:14px;border:1px solid var(--line);background:var(--surf);font-size:28px;cursor:pointer}
+.ctl input.cnt{width:72px;height:56px;text-align:center;font:700 30px "Barlow Condensed",sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0}
+.ctl output{min-width:48px;text-align:center;font:700 34px "Barlow Condensed",sans-serif}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:48px;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+textarea{min-height:130px;font-size:13px}
+.unit{position:relative}
+.unit input{padding-right:58px}
+.unit span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none;font-size:15px}
+.sum{border-left:4px solid var(--acc);padding:4px 0 4px 12px;margin:14px 0}
+.sum.bad{border-color:var(--warn)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sw{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.sw button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw button.on{border-color:var(--ink)}
+.entry{padding:12px 0;border-top:1px solid var(--line)}
+.erow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.day{font:700 20px "Barlow Condensed",sans-serif;margin:18px 0 6px}
+.sec{font:600 13px Barlow,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);margin:20px 2px 8px}
+.tot{display:flex;gap:18px;flex-wrap:wrap}
+.tot div{font:700 34px/1 "Barlow Condensed",sans-serif}
+.tot small{display:block;font:500 14px Barlow,sans-serif;color:var(--mute)}
+.kpi{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer}
+.kpi .k{font-size:13px;color:var(--mute);font-weight:600}
+.kpi .v{font:700 28px/1.05 "Barlow Condensed",sans-serif;margin-top:4px}
+.kpi .v.vs{font-size:22px}
+.kpi .s{font-size:13px;color:var(--mute)}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.qa button{background:var(--surf);border:1px solid var(--line);border-radius:14px;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:600 13px/1.1 Barlow,sans-serif;cursor:pointer;padding:6px 2px}
+.qa svg{width:26px;height:26px;stroke:var(--acc)}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.badge{display:inline-flex;align-items:center;padding:1px 9px;border-radius:999px;font:600 13px/1.6 Barlow,sans-serif;background:var(--well);color:var(--ink);margin-top:6px}
+.badge.c{color:#fff}
+.cdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:0}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border:0;border-top:1px solid var(--line);cursor:pointer;width:100%;text-align:left;background:none;font:inherit;color:inherit}
+.alert:first-of-type{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;margin-top:6px}
+.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.mini{flex:none;width:66px;text-align:center;background:none;border:0;padding:0;cursor:pointer;font:600 13px/1.2 Barlow,sans-serif;color:var(--ink)}
+.mini .gauge{width:50px;height:80px;margin:0 auto 4px}
+.mini .pct{font-size:15px}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.lrow:first-child{border-top:0}
+.datebox{flex:none;width:54px;text-align:center;border-radius:10px;background:var(--well);padding:6px 0;font:700 24px/1 "Barlow Condensed",sans-serif}
+.datebox small{display:block;font:600 12px/1.3 Barlow,sans-serif;color:var(--mute)}
+.rowbtn{display:flex!important;gap:12px;align-items:center}
+.chk{display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:600}
+.chk input{width:24px;height:24px;flex:none}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl td,.tbl th{padding:8px 4px;border-top:1px solid var(--line);text-align:right;vertical-align:top}
+.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl th{font-size:13px;color:var(--mute);font-weight:600;border-top:0}
+.res{background:var(--well);border-radius:12px;padding:10px 12px}
+.res small{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.res b{display:block;font:700 30px/1.1 "Barlow Condensed",sans-serif}
+.resg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.calc{display:flex;gap:12px;align-items:center}
+.calc .ic{flex:none;width:52px;height:52px;border-radius:12px;background:var(--acc);color:var(--accInk);display:grid;place-items:center;font:700 17px "Barlow Condensed",sans-serif}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;margin-top:10px}
+.bars div{flex:1;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px;opacity:.85}
+.bars div.cur{opacity:1;box-shadow:0 0 0 2px var(--ink)}
+.blab{display:flex;gap:4px;margin-top:4px}
+.blab span{flex:1;text-align:center;font-size:11px;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surf);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
+nav .in{display:flex;gap:2px;width:100%;max-width:560px}
+nav button{flex:1;min-width:0;min-height:56px;padding:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 12.5px Barlow,sans-serif;color:var(--mute);cursor:pointer}
+nav .i{display:grid;place-items:center;width:54px;height:30px;border-radius:999px}
+nav svg{width:23px;height:23px}
+nav button.on{color:var(--ink)}
+nav button.on .i{background:var(--acc);color:var(--accInk)}
+nav button.on svg{stroke-width:2.1}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surf);width:100%;max-width:560px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.sheet h2{font:700 26px "Barlow Condensed",sans-serif;margin:0 0 6px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:20;max-width:90%}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.x{border:0;background:none;color:var(--mute);font-size:22px;width:40px;min-height:48px;cursor:pointer}
+.chart{margin-top:12px}.chart svg{display:block;touch-action:pan-y;margin-top:4px}.chart text{fill:var(--mute);stroke:none;font:500 11px Barlow,sans-serif}.chart .gl{stroke:var(--line);stroke-width:1}.chart .hl{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}.chart .ln{stroke:var(--acc);stroke-width:2;fill:none}.chart .pt{fill:var(--acc);stroke:var(--surf);stroke-width:2}
+.nb{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--well);color:var(--mute);font:600 11px/1.6 Barlow,sans-serif;text-transform:uppercase;letter-spacing:.05em;vertical-align:2px}
+.rz{display:grid;grid-template-columns:1fr 104px 40px;gap:6px;align-items:center;margin-top:6px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+"use strict";
+const VERSION="2.8";
+const KEY="brau-v1";
+const COLORS=[["#E6C84F","Hell"],["#D9A13A","Gold"],["#BE6A1C","Bernstein"],["#8E3B24","Rot"],["#4A2A1C","Dunkel"],["#CDB88A","Weizen"]];
+const PH={leer:["Leer","#8A9796"],gaerung:["Gärung","#C9772B"],reifung:["Reifung","#A88B1E"],lager:["Lagerung","#3E7F9A"],bereit:["Abfüllbereit","#2F7D4F"]};
+const TTYP=["Gärtank","Lagertank","Drucktank","Sonstiger"];
+const RKAT=["Malz","Hopfen","Hefe","Zusätze","Reinigung","Sonstiges"];
+const EINH=["kg","dt","g","l","Stk"];
+const GRUENDE=["Verkauf / Lieferung","Haustrunk","Eigenverbrauch / Probe","Schwund / Bruch","Sonstiges"];
+const G_VK=GRUENDE[0],G_IN=["Haustrunk","Eigenverbrauch / Probe"],G_FREI=["Haustrunk","Schwund / Bruch"];
+const FBT={rueck:"Rückgabe vom Kunden",wasch:"Gewaschen",zukauf:"Neue Fässer",aus:"Ausgemustert",verlust:"Beim Kunden verloren",beimk:"Außenstand erfassen"};
+const MN=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const MS=["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+const DAY=864e5;
+
+/* ---------- Helfer ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const num=v=>{const x=parseFloat(String(v??"").replace(/\s/g,"").replace(",","."));return isFinite(x)?x:0};
+const opt=v=>String(v??"").trim()===""?null:num(v);
+const int=v=>Math.max(0,parseInt(v)||0);
+const f=(n,d=1)=>(+n||0).toLocaleString("de-DE",{maximumFractionDigits:d});
+const f2=(n,d=2)=>(+n||0).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const hl=n=>((+n||0)/100).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:3});
+const hv=n=>+((+n||0)/100).toFixed(4);
+const inL=v=>Math.round(num(v)*10000)/100;
+const r2=n=>Math.round(n*100)/100;
+const dec=v=>v==null||v===""?"":String(v).replace(".",",");
+const fq=(q,u)=>f(q,u==="Stk"?0:2)+" "+u;
+const eur=n=>(+n||0).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const isoDay=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dayTs=iso=>new Date(iso+"T12:00").getTime();
+const dstr=ts=>new Date(ts).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"});
+const dshort=ts=>new Date(ts).toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit"});
+const dlong=ts=>new Date(ts).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const wd=ts=>new Date(ts).toLocaleDateString("de-DE",{weekday:"short"});
+const tstr=ts=>new Date(ts).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+const sod=ts=>{const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()};
+const kegL=o=>(o.k30||0)*30+(o.k10||0)*10;
+const desc=e=>[e.k30?`${e.k30} × 30 l`:"",e.k10?`${e.k10} × 10 l`:"",e.fl?`${e.fl.n} × ${flName(e.fl)} Fl.`:"",...Object.entries(e.fn||{}).map(([k,n])=>`${n} × ${k} Fl.`)].filter(Boolean).join(", ")||"–";
+const litOf=x=>(x.k30||0)*30+(x.k10||0)*10+(x.fl?x.fl.n*x.fl.l:0);
+const NB='<span class="nb">netto</span>';
+const sk=n=>(n||"Ohne Sorte").trim();
+const byName=(a,b)=>a.name.localeCompare(b.name,"de");
+function kw(ts){const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return 1+Math.round(((d-w1)/DAY-3+(w1.getDay()+6)%7)/7)}
+function mondayStart(ts){const d=new Date(ts||Date.now());d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d.getTime()}
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const IC={
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+sud:'<path d="M4 9h16v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 9h20M9 3c-1 1.5 1 2.5 0 4M14 3c-1 1.5 1 2.5 0 4"/>',
+tank:'<rect x="6" y="2" width="12" height="16" rx="6"/><path d="M8 18l-1.5 4M16 18l1.5 4M6 11h12"/>',
+keg:'<path d="M7 3h10M7 21h10M7.5 3C6 8 6 16 7.5 21M16.5 3C18 8 18 16 16.5 21M6.6 9h10.8M6.6 15h10.8"/>',
+more:'<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+fill:'<path d="M12 2v9M8.5 7.5L12 11l3.5-3.5"/><path d="M7 14h10M7.5 14c-.8 2.5-.8 5 0 7.5h9c.8-2.5.8-5 0-7.5"/>',
+out:'<path d="M4 12h13M13 7l5 5-5 5"/><path d="M21 4v16"/>',
+cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+bottle:'<path d="M10 2h4v4l1.6 3.2V21a1 1 0 0 1-1 1H9.4a1 1 0 0 1-1-1V9.2L10 6z"/><path d="M8.4 13h7.2"/>',
+calc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18.5h.01M12 18.5h.01M16 18.5h.01"/>'};
+
+/* ---------- Daten ---------- */
+function blank(){return{v:2,tanks:[],log:[],sorten:[],abgaenge:[],zaehlungen:[],sude:[],rohstoffe:[],rbew:[],fbew:[],lzaehl:[],tlog:[],calc:{},
+  set:{name:"",steuer:0.787,abrunden:true,theme:"auto",min10:0,min30:0,horizont:28,leerStart:0,lastBackup:0}}}
+function migrate(r){
+  const b=blank();
+  for(const k in b){if(k==="set"||k==="calc"||k==="v")continue;if(!Array.isArray(r[k]))r[k]=b[k]}
+  r.set=Object.assign(b.set,r.set&&typeof r.set==="object"?r.set:{});
+  if(!r.calc||typeof r.calc!=="object")r.calc={};
+  if(!r.set.leerStart)r.set.leerStart=Date.now();
+  r.tanks.forEach(t=>{
+    if(t.sorte&&!t.sortId){let s=r.sorten.find(x=>x.name.toLowerCase()===t.sorte.toLowerCase());
+      if(!s){s={id:uid(),name:t.sorte,plato:t.plato||0,color:t.color||COLORS[0][0]};r.sorten.push(s)}t.sortId=s.id}
+    t.typ=t.typ||"Lagertank";t.mw=Array.isArray(t.mw)?t.mw:[];t.color=t.color||COLORS[0][0];
+    if(!t.phase||!PH[t.phase])t.phase=t.vol>0?"lager":"leer";if(t.vol<=0)t.phase="leer";});
+  r.sorten.forEach(s=>{if(!s.rezept||!Array.isArray(s.rezept.items))s.rezept={l:0,items:[]}});
+  r.abgaenge.forEach(a=>{if(a.kunde==null)a.kunde="";if(a.bez==null)a.bez=true});
+  if(!Array.isArray(r.flTypen))r.flTypen=[{id:"f05",name:"0,5 l",l:0.5,kasten:20,pal:40,mat:"",kmat:"",p:0,c:0,pf:0.08,kpf:1.5},{id:"f033",name:"0,33 l",l:0.33,kasten:24,pal:40,mat:"",kmat:"",p:0,c:0,pf:0.08,kpf:1.5}];
+  if(!Array.isArray(r.fzaehl))r.fzaehl=[];r.flTypen.forEach(t=>{if(t.pal==null)t.pal=40;if(t.pf==null)t.pf=0.08;if(t.kpf==null)t.kpf=1.5});
+  if(!Array.isArray(r.lager)||!r.lager.length)r.lager=[{id:"L1",name:"Brauerei"}];r.rbew.forEach(m=>{const rr=r.rohstoffe.find(x=>x.id===m.rid),lg=rr&&rr.art==="mat"&&["Kronenkorken","Etiketten","Leergut Flaschen"].includes(rr.kat);if(!m.lager||!r.lager.some(l=>l.id===m.lager)||!lg)m.lager=r.lager[0].id});
+  if(!Array.isArray(r.fum))r.fum=[];
+  const fd={p30:0,p10:0,c30:0,c10:0,pf30:0,pf10:0,mwst:19,sorten:{},fix:[]};r.fin=Object.assign(fd,r.fin&&typeof r.fin==="object"?r.fin:{});if(!r.fin.sorten||typeof r.fin.sorten!=="object")r.fin.sorten={};if(!Array.isArray(r.fin.fix))r.fin.fix=[];
+  r.v=2;return r}
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&Array.isArray(r.tanks)&&Array.isArray(r.log))return migrate(r)}catch(e){}return migrate(blank())}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Speichern im Browser nicht möglich")}}
+let _st;function saveSoon(){clearTimeout(_st);_st=setTimeout(save,400)}
+function tlog(t,txt){S.tlog.unshift({id:uid(),ts:Date.now(),tank:t.id,txt});if(S.tlog.length>600)S.tlog.length=600}
+
+/* ---------- Oberfläche ---------- */
+function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+function sheet(html){closeSheet();const o=document.createElement("div");o.className="ov";o.id="ov";o.innerHTML='<div class="sheet" role="dialog">'+html+"</div>";o.addEventListener("click",e=>{if(e.target===o)closeSheet()});document.body.appendChild(o)}
+function closeSheet(){const o=$("#ov");if(o)o.remove()}
+const sheetOpen=()=>!!$("#ov");
+function ok2(b,t){if(b.dataset.ok)return true;b.dataset.ok=1;b.dataset.t=b.textContent;b.textContent=t||"Sicher? Nochmal tippen";setTimeout(()=>{if(b.isConnected&&b.dataset.ok){delete b.dataset.ok;b.textContent=b.dataset.t}},4000);return false}
+const empty=t=>`<div class="empty">${t}</div>`;
+const btns=(cancel,okTxt,okFn)=>`<div class="row2" style="margin-top:18px"><button class="btn ghost" onclick="${cancel}">Abbrechen</button><button class="btn" onclick="${okFn}">${okTxt}</button></div>`;
+const ufield=(id,label,val,unit,extra="")=>`<div><label for="${id}">${label}</label><div class="unit"><input type="text" inputmode="decimal" id="${id}" value="${esc(dec(val))}" ${extra}><span>${unit}</span></div></div>`;
+const ifield=(id,label,val)=>`<div><label for="${id}">${label}</label><input type="text" inputmode="numeric" id="${id}" value="${val||""}" placeholder="0"></div>`;
+function applyTheme(){const th=S.set.theme;if(th==="light"||th==="dark")document.documentElement.dataset.theme=th;else delete document.documentElement.dataset.theme}
+
+const GROUPS=[
+ {id:"start",n:"Start",ic:"home",title:"Braupilot",tabs:[["uebersicht","Übersicht"]]},
+ {id:"sudhaus",n:"Sudhaus",ic:"sud",title:"Sudhaus",tabs:[["plan","Sudplan"],["sorten","Sorten"],["rohstoffe","Rohstoffe"],["material","Material"],["bedarf","Bedarf"]]},
+ {id:"keller",n:"Keller",ic:"tank",title:"Keller",tabs:[["gaer","Gärkeller"],["tanks","Lagerkeller"],["abfuellen","Abfüllen"],["verlauf","Verlauf"]]},
+ {id:"vollgut",n:"Fässer",ic:"keg",title:"Fässer",tabs:[["bestand","Vollgut"],["abgaenge","Abgänge"],["leergut","Leergut"]]},
+ {id:"flaschen",n:"Flaschen",ic:"bottle",title:"Flaschen",tabs:[["bestand","Bestand"],["abfuellen","Abfüllen"],["abgaenge","Abgänge"],["leergut","Leergut"]]},
+ {id:"mehr",n:"Mehr",ic:"more",title:"Mehr",tabs:[["finanzen","Finanzen"],["berichte","Berichte"],["rechner","Rechner"],["einstellungen","Daten"]]}];
+const OLD={tanks:"keller/tanks",abfuellen:"keller/abfuellen",verlauf:"keller/verlauf",monat:"mehr/berichte",sorten:"sudhaus/sorten",inventur:"vollgut/bestand"};
+let R={g:"start",t:"uebersicht",x:""};const LAST={};
+function parse(){let h=decodeURIComponent(location.hash.slice(1));if(OLD[h])h=OLD[h];const [g,t,x]=h.split("/");const G=GROUPS.find(z=>z.id===g)||GROUPS[0];R={g:G.id,t:G.tabs.some(z=>z[0]===t)?t:G.tabs[0][0],x:x||""}}
+function go(p){if(location.hash.slice(1)===p){parse();render(true)}else location.hash=p}
+function goGroup(g){go(g+"/"+(LAST[g]||GROUPS.find(z=>z.id===g).tabs[0][0]))}
+addEventListener("hashchange",()=>{parse();closeSheet();render(true)});
+
+function render(top){
+  const G=GROUPS.find(g=>g.id===R.g),key=R.g+"/"+R.t;
+  LAST[R.g]=R.t+(R.x?"/"+R.x:"");
+  const title=R.g==="start"?(S.set.name?esc(S.set.name):"Braupilot"):G.title;
+  $("#top").innerHTML=`<div class="tt"><h1>${title}</h1>${R.g==="start"&&S.set.name?`<span class="hint">Braupilot</span>`:""}</div>${G.tabs.length>1?`<div class="seg">${G.tabs.map(([k,n])=>`<button class="${k===R.t?"on":""}" onclick="go('${R.g}/${k}')">${n}</button>`).join("")}</div>`:""}`;
+  const showBanner=key!=="vollgut/bestand"&&key!=="flaschen/bestand"&&key!=="start/uebersicht"&&new Date().getDay()===1;
+  $("#app").innerHTML=(showBanner?banner():"")+VIEWS[key]();
+  $("#nav").innerHTML=`<div class="in">${GROUPS.map(g=>`<button class="${g.id===R.g?"on":""}" onclick="goGroup('${g.id}')" aria-label="${g.n}"><span class="i">${icon(g.ic)}</span>${g.n}</button>`).join("")}</div>`;
+  if(key==="keller/abfuellen")fillSum();if(key==="flaschen/abfuellen")flSum();
+  if(key==="mehr/rechner"&&R.x)calcRun();
+  applyTheme();
+  if(top)scrollTo(0,0)}
+
+/* ---------- Berechnungen ---------- */
+const sgP=p=>1+p/(258.6-(p/258.2)*227.1);
+const pSg=sg=>-616.868+1111.14*sg-630.272*sg*sg+135.997*sg*sg*sg;
+const co2=(t,p)=>(p+1.013)*Math.exp(-10.73797+2617.25/(t+273.15))*10;
+const pFor=(t,c)=>c/(10*Math.exp(-10.73797+2617.25/(t+273.15)))-1.013;
+function alk(E0,Es){const Ew=0.1808*E0+0.8192*Es,Ag=(E0-Ew)/(2.0665-0.010665*E0),Av=Ag*sgP(Es)/0.7894;return{Ew,Ag,Av,Vs:E0?(E0-Es)/E0*100:0,Vw:E0?(E0-Ew)/E0*100:0}}
+const steuer=(l,p)=>l/100*(S.set.abrunden?Math.floor(p):p)*S.set.steuer;
+const rbest=(id,lg)=>S.rbew.reduce((a,m)=>m.rid===id&&(!lg||m.lager===lg)?a+m.menge:a,0);
+function platoOf(name){const s=S.sorten.find(x=>x.name.toLowerCase()===String(name).toLowerCase());if(s&&s.plato)return s.plato;const e=S.log.find(x=>sk(x.sorte)===name&&x.plato);return e?e.plato:0}
+
+function stockKeys(){const s=new Set(S.sorten.map(x=>x.name));S.log.forEach(e=>{if(!e.fl)s.add(sk(e.sorte))});S.abgaenge.forEach(a=>{if(!a.fl)s.add(sk(a.sorte))});const z=S.zaehlungen[0];if(z)Object.keys(z.items).forEach(k=>s.add(k));return [...s].sort((a,b)=>a.localeCompare(b,"de"))}
+function stock(){
+  const z=S.zaehlungen[0],base=z?z.ts:0,o={};
+  stockKeys().forEach(k=>{const i=z&&z.items[k];o[k]={k10:i?i.k10:0,k30:i?i.k30:0}});
+  S.log.forEach(e=>{if(e.ts>base){const r=o[sk(e.sorte)];r.k10+=e.k10;r.k30+=e.k30}});
+  S.abgaenge.forEach(a=>{if(a.ts>base){const r=o[sk(a.sorte)];r.k10-=a.k10;r.k30-=a.k30}});
+  return o}
+function stockTot(){const t={k10:0,k30:0};Object.values(stock()).forEach(r=>{t.k10+=r.k10;t.k30+=r.k30});return t}
+function leergut(){
+  const z=S.lzaehl[0],b=z?z.ts:0,sa={k10:z?z.sa.k10:0,k30:z?z.sa.k30:0},sc={k10:z?z.sc.k10:0,k30:z?z.sc.k30:0};
+  const add=(o,x,s)=>{o.k10+=s*(x.k10||0);o.k30+=s*(x.k30||0)};
+  S.log.forEach(e=>{if(e.ts>b)add(sa,e,-1)});
+  S.abgaenge.forEach(a=>{if(a.ts>b&&G_IN.includes(a.grund))add(sc,a,1)});
+  S.fbew.forEach(m=>{if(m.ts<=b)return;if(m.typ==="rueck")add(sc,m,1);else if(m.typ==="wasch"){add(sc,m,-1);add(sa,m,1)}else if(m.typ==="zukauf")add(sa,m,1);else if(m.typ==="aus")add(sc,m,-1)});
+  const ks0=S.set.leerStart||0,out={},ko=k=>out[k]=out[k]||{k10:0,k30:0};
+  S.abgaenge.forEach(a=>{if(a.ts>=ks0&&a.grund===G_VK)add(ko(a.kunde||"Ohne Kunde"),a,1)});
+  S.fbew.forEach(m=>{if(m.typ==="beimk")add(ko(m.kunde||"Ohne Kunde"),m,1);else if((m.typ==="rueck"||m.typ==="verlust")&&m.ts>=ks0)add(ko(m.kunde||"Ohne Kunde"),m,-1)});
+  Object.keys(out).forEach(k=>{const o=out[k];o.k10=Math.max(0,o.k10);o.k30=Math.max(0,o.k30);if(!o.k10&&!o.k30)delete out[k]});
+  const ot={k10:0,k30:0};Object.values(out).forEach(o=>add(ot,o,1));
+  return{sa,sc,out,ot,z}}
+function kunden(){const s=new Set();S.abgaenge.forEach(a=>a.kunde&&s.add(a.kunde));S.fbew.forEach(m=>m.kunde&&s.add(m.kunde));return [...s].sort((a,b)=>a.localeCompare(b,"de"))}
+function bedarf(days){
+  const lim=days?sod(Date.now())+days*DAY:Infinity;
+  const sude=S.sude.filter(s=>s.status==="geplant"&&s.datum<lim).sort((a,b)=>a.datum-b.datum);
+  const bal={};S.rohstoffe.forEach(r=>bal[r.id]=rbest(r.id));
+  const need={},first={},noRez=[];
+  sude.forEach(s=>{const so=S.sorten.find(x=>x.id===s.sortId),rz=so&&so.rezept;if(!rz||!rz.items.length||!rz.l){noRez.push(s);return}
+    const fc=s.l/rz.l;rz.items.forEach(it=>{const q=it.menge*fc;need[it.rid]=(need[it.rid]||0)+q;if(bal[it.rid]!=null){bal[it.rid]-=q;if(bal[it.rid]<0&&!first[it.rid])first[it.rid]=s}})});
+  return{sude,need,first,noRez,bal}}
+function rezKosten(so,l){const rz=so&&so.rezept;if(!rz||!rz.l||!rz.items.length)return null;let k=0,all=true;rz.items.forEach(it=>{const r=S.rohstoffe.find(x=>x.id===it.rid);if(r&&r.preis)k+=r.preis*it.menge*(l||rz.l)/rz.l;else all=false});return{k,all}}
+function setVol(t,v){const p=t.vol;t.vol=Math.max(0,r2(v));
+  if(t.vol<=0){if(p>0)t.dirty=true;t.phase="leer"}
+  else{if(p<=0){t.dirty=false;t.befuellt=Date.now()}if(t.phase==="leer")t.phase="lager"}}
+function clearTankSorte(t){t.sorte="";t.sortId=null;t.plato=0;t.color=COLORS[0][0];t.sude=[];t.befuellt=0}
+
+/* ---------- Start ---------- */
+function invDue(){const z=S.zaehlungen[0];return (S.log.length||S.abgaenge.length)&&!(z&&z.ts>=mondayStart())}
+function banner(onlyF){const mo=new Date().getDay()===1,z=S.zaehlungen[0],fz=S.fzaehl[0];let h="";
+  if(fInvDue())h+=`<div class="card" style="border-color:var(--warn)"><b>${mo?"Montag: Flaschen zählen":"Flaschen-Inventur fällig"}</b><div class="hint">${fz?"Diese Woche wurden die Flaschen noch nicht gezählt.":"Die Flaschen wurden noch nie gezählt."}</div><button class="btn sm" style="margin-top:8px" onclick="go('flaschen/bestand')">Zur Flaschen-Inventur</button></div>`;
+  if(onlyF||!invDue())return h;
+  return h+`<div class="card" style="border-color:var(--warn)"><b>${mo?"Montag: Vollgut zählen":"Inventur fällig"}</b><div class="hint">${z?"Diese Woche wurde noch nicht gezählt.":"Es wurde noch nie gezählt."}</div><button class="btn sm" style="margin-top:8px" onclick="go('vollgut/bestand')">Zur Inventur</button></div>`}
+function alerts(){
+  const a=[],td=isoDay(Date.now());
+  S.sude.filter(s=>s.status==="geplant").sort((x,y)=>x.datum-y.datum).forEach(s=>{const d=isoDay(s.datum);
+    if(d<td)a.push(["w",`Sud ${s.nr} (${esc(s.sorte)}, ${dshort(s.datum)}) ist noch nicht als gebraut gebucht`,`editSud('${s.id}')`]);
+    else if(d===td)a.push(["i",`Heute Brautag: Sud ${s.nr} · ${esc(s.sorte)} · ${hl(s.l)} hl`,`editSud('${s.id}')`])});
+  S.tanks.forEach(t=>{if(t.vol>0&&t.phase==="gaerung"){const l=gMw(t).pop();if(!l||Date.now()-l.ts>DAY)a.push(["i",`${esc(t.name)} (${esc(t.sorte)}, Gärung): Messwert fällig`,`mwSheet('${t.id}',null,1)`])}});
+  S.tanks.forEach(t=>{if(t.vol<=0&&t.dirty)a.push(["w",`${esc(t.name)} ist leer und ungereinigt`,`tankDetail('${t.id}')`]);
+    else if(t.phase==="bereit")a.push(["g",`${esc(t.name)} ist abfüllbereit: ${esc(t.sorte)}, ${hl(t.vol)} hl`,`tankDetail('${t.id}')`]);
+    else if(t.vol>0&&t.vol/t.cap<.15)a.push(["i",`${esc(t.name)} ist fast leer (${hl(t.vol)} hl)`,`tankDetail('${t.id}')`])});
+  const b=bedarf(S.set.horizont);const fehl=Object.keys(b.first);
+  if(fehl.length)a.push(["w",`Für geplante Sude fehlen ${fehl.length} Rohstoff${fehl.length>1?"e":""}`,`go('sudhaus/bedarf')`]);
+  S.rohstoffe.forEach(r=>{if(r.min>0&&rbest(r.id)<r.min&&!b.first[r.id])a.push(["w",`${esc(r.name)} unter Mindestbestand (${fq(rbest(r.id),r.einheit)})`,`rsheet('${r.id}')`])});
+  const lg=leergut();
+  if(S.lzaehl.length&&((S.set.min30&&lg.sa.k30<S.set.min30)||(S.set.min10&&lg.sa.k10<S.set.min10)))a.push(["w",`Wenig sauberes Leergut: ${lg.sa.k30} × 30 l, ${lg.sa.k10} × 10 l`,`go('vollgut/leergut')`]);
+  const st=stock();if(Object.values(st).some(r=>r.k10<0||r.k30<0))a.push(["w","Rechnerischer Vollgut-Bestand ist negativ – bitte zählen",`go('vollgut/bestand')`]);
+  const op=offen(),alt=Object.keys(op).filter(k=>op[k].list.some(a=>Date.now()-a.ts>30*DAY));if(alt.length)a.push(["w",`Offene Forderungen älter als 30 Tage: ${alt.map(esc).join(", ")}`,`FN='m';go('mehr/finanzen')`]);
+  if((S.log.length||S.tanks.length)&&Date.now()-(S.set.lastBackup||0)>14*DAY)a.push(["i",S.set.lastBackup?`Letzte Sicherung am ${dshort(S.set.lastBackup)} – Zeit für eine neue`:"Noch keine Sicherung gemacht",`go('mehr/einstellungen')`]);
+  return a}
+function startView(){
+  const now=Date.now(),td=isoDay(now),tankL=S.tanks.reduce((a,t)=>a+t.vol,0),bel=S.tanks.filter(t=>t.vol>0).length;
+  const vt=stockTot(),lg=leergut(),te=S.log.filter(e=>isoDay(e.ts)===td),tl=te.reduce((a,e)=>a+e.l,0);
+  let h=`<p class="sub">${dlong(now)}</p>`+banner();
+  h+=`<div class="qa"><button onclick="qaPick('fill')">${icon("fill")}Abfüllen</button><button onclick="qaPick('out')">${icon("out")}Abgang</button><button onclick="editSud()">${icon("cal")}Sud planen</button><button onclick="go('mehr/rechner')">${icon("calc")}Rechner</button></div>`;
+  h+=`<div class="grid2"><button class="kpi" onclick="go('keller/tanks')"><div class="k">Im Keller</div><div class="v">${hl(tankL)} hl</div><div class="s">${bel} von ${S.tanks.length} Tanks belegt</div></button>
+  <button class="kpi" onclick="go('vollgut/bestand')"><div class="k">Vollgut</div><div class="v">${hl(kegL(vt))} hl</div><div class="s">${vt.k30} × 30 l · ${vt.k10} × 10 l</div></button>
+  ${S.log.some(e=>e.fl)?(()=>{const fs=fstock();let n=0,l=0;Object.entries(fs).forEach(([k,v])=>{if(v>0){n+=v;const t=flT(k.split("|")[1]);l+=v*(t?t.l:0)}});return `<button class="kpi" onclick="go('flaschen/bestand')"><div class="k">Flaschen voll</div><div class="v">${f(n,0)}</div><div class="s">${hl(l)} hl</div></button>`})():""}
+  <button class="kpi" onclick="go('vollgut/leergut')"><div class="k">Leergut sauber</div><div class="v vs">${S.lzaehl.length?`${lg.sa.k30} × 30<br>${lg.sa.k10} × 10`:"nicht gezählt"}</div><div class="s">${lg.ot.k30+lg.ot.k10?`${lg.ot.k30+lg.ot.k10} Fässer beim Kunden`:"ungewaschen: "+(lg.sc.k30+lg.sc.k10)}</div></button>
+  <button class="kpi" onclick="go('keller/verlauf')"><div class="k">Heute abgefüllt</div><div class="v">${hl(tl)} hl</div><div class="s">${te.reduce((a,e)=>a+e.k30,0)} × 30 l · ${te.reduce((a,e)=>a+e.k10,0)} × 10 l</div></button></div>`;
+  const al=alerts();
+  if(al.length)h+=`<div class="card"><div class="hint" style="margin-bottom:2px">Hinweise</div>${al.map(([l,t,act])=>`<button class="alert" onclick="${act}"><span class="dot" style="background:${l==="w"?"var(--warn)":l==="g"?"var(--ok)":"var(--mute)"}"></span><span>${t}</span></button>`).join("")}</div>`;
+  if(S.tanks.length)h+=`<div class="sec">Tanks</div><div class="card"><div class="strip">${S.tanks.map(t=>`<button class="mini" onclick="tankDetail('${t.id}')">${gauge(t)}${esc(t.name)}<div class="hint" style="font-size:12px">${t.vol>0?esc(t.sorte||"–"):t.dirty?"ungereinigt":"frei"}</div></button>`).join("")}</div></div>`;
+  const nx=S.sude.filter(s=>s.status==="geplant").sort((a,b)=>a.datum-b.datum).slice(0,3);
+  if(nx.length)h+=`<div class="sec">Nächste Sude</div>`+nx.map(sudCard).join("");
+  const n=new Date(),md=reportData(n.getFullYear(),n.getMonth(),"abf");let ml=0,ms=0;Object.values(md).forEach(r=>{ml+=r.l;ms+=r.st});
+  h+=`<div class="sec">${MN[n.getMonth()]} bisher</div><button class="card" onclick="M={y:${n.getFullYear()},m:${n.getMonth()}};go('mehr/berichte')"><div class="tot"><div>${hl(ml)}<small>hl abgefüllt</small></div><div>${eur(ms)}<small>Biersteuer (geschätzt)</small></div>${(()=>{const fd=finData(new Date(n.getFullYear(),n.getMonth(),1).getTime(),new Date(n.getFullYear(),n.getMonth()+1,1).getTime(),1);return fd.rev?`<div>${eur(fd.rev)}<small>Umsatz netto</small></div>`:""})()}</div></button>`;
+  if(!S.tanks.length&&!S.sorten.length)h+=`<div class="card"><b>Los geht's</b><div class="hint">1. Unter Sudhaus → Sorten deine Biere anlegen.<br>2. Unter Keller → Tanks die Tanks anlegen.<br>3. Rohstoffe und Rezepte anlegen, dann rechnet der Sudplan den Bedarf.</div><button class="btn sm" style="margin-top:10px" onclick="go('sudhaus/sorten')">Sorten anlegen</button></div>`;
+  return h}
+
+/* ---------- Tanks ---------- */
+function gauge(t){const p=t.cap>0?Math.max(0,Math.min(1,t.vol/t.cap)):0;return `<div class="gauge"><div class="fill" style="height:${p*100}%;background:${t.color}"></div><div class="pct">${Math.round(p*100)}%</div></div>`}
+const phBadge=t=>`<span class="badge c" style="background:${PH[t.phase][1]}">${PH[t.phase][0]}</span>`;
+const tankDays=t=>t.vol>0&&t.befuellt?Math.floor((Date.now()-t.befuellt)/DAY)+1:0;
+const lastMw=t=>t.mw.slice().sort((a,b)=>b.ts-a.ts)[0];
+function mwTxt(m){if(!m)return"";const p=[];if(m.temp!=null)p.push(f(m.temp)+" °C");if(m.druck!=null)p.push(f(m.druck,2)+" bar");if(m.temp!=null&&m.druck!=null)p.push(f2(co2(m.temp,m.druck))+" g/l CO₂");if(m.ext!=null)p.push(f(m.ext,2)+" °P");return p.join(" · ")}
+function tanksView(){
+  const tot=S.tanks.reduce((a,t)=>a+t.vol,0);
+  let h=`<div class="bar"><span class="sub" style="margin:0">${S.tanks.length?`Gesamt: <b>${hl(tot)} hl</b>`:""}</span><button class="btn sm" onclick="editTank()">Tank anlegen</button></div>`;
+  if(!S.tanks.length)return h+empty("Noch kein Tank angelegt. Leg den ersten Tank mit Typ, Sorte und Füllstand an.");
+  S.tanks.forEach(t=>{
+    const st=t.vol<=0?(t.dirty?`<div class="low">Leer · ungereinigt</div>`:`<div class="good">Leer · gereinigt</div>`):(t.vol/t.cap<.15?`<div class="low">Fast leer</div>`:"");
+    const d=tankDays(t),m=lastMw(t);
+    h+=`<div class="card"><button class="tank" onclick="tankDetail('${t.id}')">${gauge(t)}<div class="tinfo"><div class="tname">${esc(t.name)} <span class="hint" style="font:500 14px Barlow,sans-serif">${esc(t.typ)}</span></div><div class="sorte">${esc(t.sorte)||"Keine Sorte"}${t.plato?` · ${f(t.plato)} °P`:""}</div><div class="num">${hl(t.vol)} <small>von ${hl(t.cap)} hl</small></div>${t.vol>0?`${phBadge(t)}${d?` <span class="hint">Tag ${d}</span>`:""}`:""}${m&&t.vol>0?`<div class="hint">${mwTxt(m)}</div>`:""}${st}</div></button>${t.vol>0||t.dirty?`<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">${t.vol>0?`<button class="btn ghost sm" onclick="mwSheet('${t.id}')">Messwert</button><button class="btn ghost sm" onclick="F.tank='${t.id}';go('keller/abfuellen')">Abfüllen</button>`:""}${t.dirty?`<button class="btn sm" onclick="cleanTank('${t.id}')">Gereinigt</button>`:""}</div>`:""}</div>`});
+  return h}
+function tankDetail(id){
+  const t=S.tanks.find(x=>x.id===id);if(!t)return;
+  const mw=t.mw.slice().sort((a,b)=>b.ts-a.ts),d=tankDays(t),so=S.sorten.find(x=>x.id===t.sortId),tl=S.tlog.filter(x=>x.tank===id).slice(0,10);
+  const m=mw[0],c=m&&m.temp!=null&&m.druck!=null?co2(m.temp,m.druck):null;
+  sheet(`<div class="tank" style="cursor:default;margin-bottom:6px">${gauge(t)}<div class="tinfo"><h2 style="margin:0">${esc(t.name)}</h2><div class="hint">${esc(t.typ)}${t.sude&&t.sude.length?" · Sud "+t.sude.join(", "):""}</div><div class="sorte">${esc(t.sorte)||"Keine Sorte"}${t.plato?` · ${f(t.plato,2)} °P`:""}</div><div class="num">${hl(t.vol)} <small>von ${hl(t.cap)} hl</small></div>${t.vol>0?phBadge(t)+(d?` <span class="hint">Tag ${d} seit Befüllung</span>`:""):t.dirty?`<div class="low">Leer · ungereinigt</div>`:`<div class="good">Leer · gereinigt</div>`}</div></div>
+  ${c!=null?`<div class="sum"><b>${f2(c)} g/l CO₂</b> <span class="hint">bei ${f(m.temp)} °C und ${f(m.druck,2)} bar${so&&so.co2?` · Ziel ${f(so.co2,2)} g/l`:""}</span></div>`:""}
+  ${t.vol>0?`<label>Phase</label><div class="chips" style="margin-bottom:6px">${["gaerung","reifung","lager","bereit"].map(p=>`<button class="chip sm ${t.phase===p?"on":""}" onclick="setPhase('${id}','${p}')">${PH[p][0]}</button>`).join("")}</div>`:""}
+  <div class="grid2" style="margin-top:12px">
+   <button class="btn ghost" onclick="mwSheet('${id}')">Messwert</button>
+   ${t.vol>0?`<button class="btn ghost" onclick="pumpSheet('${id}')">Umpumpen</button><button class="btn" onclick="F.tank='${id}';closeSheet();go('keller/abfuellen')">Abfüllen</button><button class="btn ghost" onclick="if(ok2(this))emptyTank('${id}')">Leer setzen</button>`:""}
+   ${t.dirty?`<button class="btn" onclick="cleanTank('${id}')">Gereinigt</button>`:""}
+   <button class="btn ghost" onclick="editTank('${id}')">Bearbeiten</button>
+  </div>
+  ${t.vol>0&&gMw(t).length?`<div class="sec">Gärverlauf</div>${gChart(t)}`:""}
+  ${mw.length?`<div class="sec">Messwerte</div>${mw.slice(0,12).map(x=>`<button class="lrow" onclick="mwSheet('${id}','${x.id}')"><span>${mwTxt(x)}${x.note?`<div class="hint">${esc(x.note)}</div>`:""}</span><span class="hint" style="text-align:right;flex:none">${dshort(x.ts)}<br>${tstr(x.ts)}</span></button>`).join("")}`:""}
+  ${tl.length?`<div class="sec">Chronik</div>${tl.map(x=>`<div class="lrow" style="cursor:default"><span>${esc(x.txt)}</span><span class="hint" style="flex:none">${dshort(x.ts)} ${tstr(x.ts)}</span></div>`).join("")}`:""}
+  <button class="btn ghost wide" style="margin-top:14px" onclick="closeSheet()">Schließen</button>`)}
+function setPhase(id,p){const t=S.tanks.find(x=>x.id===id);if(!t||t.phase===p)return;t.phase=p;tlog(t,"Phase: "+PH[p][0]);save();render();tankDetail(id)}
+function editTank(id){
+  const t=S.tanks.find(x=>x.id===id)||{id:null,name:"",typ:"Lagertank",cap:"",vol:"",dirty:false};
+  sheet(`<h2>${t.id?"Tank bearbeiten":"Neuer Tank"}</h2>
+  <div class="row2"><div><label for="tn">Tankname</label><input type="text" id="tn" value="${esc(t.name)}" placeholder="z. B. LT 3"></div><div><label for="tt">Typ</label><select id="tt">${TTYP.map(x=>`<option ${x===t.typ?"selected":""}>${x}</option>`).join("")}</select></div></div>
+  <label for="ts">Sorte</label><select id="ts"><option value="">Keine Sorte</option>${S.sorten.slice().sort(byName).map(s=>`<option value="${s.id}" ${s.id===t.sortId?"selected":""}>${esc(s.name)}${s.plato?` · ${f(s.plato)} °P`:""}</option>`).join("")}</select>${S.sorten.length?"":`<p class="hint" style="margin:4px 0 0">Noch keine Sorten angelegt. Das geht unter Sudhaus → Sorten.</p>`}
+  <div class="row2">${ufield("tc","Fassungsvermögen",t.cap===""?"":hv(t.cap),"hl")}${ufield("tv","Füllstand",t.vol===""?"":hv(t.vol),"hl")}</div>
+  <label class="chk"><input type="checkbox" id="tdirty" ${t.dirty?"checked":""}> Tank ist ungereinigt</label>
+  ${btns(t.id?`tankDetail('${t.id}')`:"closeSheet()","Speichern",`saveTank(${t.id?`'${t.id}'`:"null"})`)}
+  ${t.id?`<button class="btn danger wide" style="margin-top:10px" onclick="if(ok2(this,'Wirklich löschen? Nochmal tippen'))delTank('${t.id}')">Tank löschen</button>`:""}`)}
+function saveTank(id){
+  const name=$("#tn").value.trim(),so=S.sorten.find(x=>x.id===$("#ts").value),cap=inL($("#tc").value),vol=inL($("#tv").value),typ=$("#tt").value;
+  if(!name)return toast("Bitte einen Tanknamen eingeben");
+  if(cap<=0)return toast("Bitte das Fassungsvermögen eingeben");
+  if(vol<0||vol>cap)return toast("Füllstand muss zwischen 0 und dem Fassungsvermögen liegen");
+  const sd={sorte:so?so.name:"",sortId:so?so.id:null,plato:so?so.plato||0:0,color:so?so.color:COLORS[0][0]};
+  let t=S.tanks.find(x=>x.id===id);
+  if(t){const wasDirty=t.dirty,sameSort=t.sortId===sd.sortId;const pl=t.plato;Object.assign(t,{name,cap,typ},sd);if(sameSort&&pl)t.plato=pl;
+    const pv=t.vol;setVol(t,vol);if(pv!==vol)tlog(t,`Füllstand korrigiert auf ${hl(vol)} hl`);
+    if(vol<=0){t.dirty=$("#tdirty").checked||(pv>0);if(wasDirty&&!t.dirty)clearTankSorte(t)}}
+  else{t={id:uid(),name,typ,cap,vol:0,mw:[],phase:"leer",dirty:false,...sd};setVol(t,vol);if(vol<=0)t.dirty=$("#tdirty").checked;S.tanks.push(t);tlog(t,"Tank angelegt")}
+  save();render();tankDetail(t.id)}
+function delTank(id){S.tanks=S.tanks.filter(x=>x.id!==id);if(F.tank===id)F.tank=null;save();closeSheet();render()}
+function emptyTank(id){const t=S.tanks.find(x=>x.id===id);if(!t)return;tlog(t,`Leer gesetzt (${hl(t.vol)} hl ausgebucht)`);setVol(t,0);t.dirty=true;save();render();tankDetail(id);toast(`${t.name} ist leer und ungereinigt`)}
+function cleanTank(id){const t=S.tanks.find(x=>x.id===id);if(!t)return;const o=sheetOpen();t.dirty=false;if(t.vol<=0)clearTankSorte(t);tlog(t,"Gereinigt");chemBook("jeTank",1,`Reinigung ${t.name}`);save();render();if(o)tankDetail(id);toast(`${t.name} als gereinigt markiert`)}
+function mwSheet(tid,mid,back){window._mwBack=!!back;
+  const t=S.tanks.find(x=>x.id===tid);if(!t)return;
+  const m=t.mw.find(x=>x.id===mid)||{ts:Date.now(),temp:null,druck:null,ext:null,note:""};
+  sheet(`<h2>Messwert · ${esc(t.name)}</h2>
+  <div class="row2"><div><label for="md">Datum</label><input type="date" id="md" value="${isoDay(m.ts)}" max="${isoDay(Date.now())}"></div><div><label for="mt">Uhrzeit</label><input type="time" id="mt" value="${tstr(m.ts)}"></div></div>
+  <div class="row2">${ufield("mtemp","Temperatur",m.temp,"°C",'oninput="mwPrev()"')}${ufield("mdr","Druck (Überdruck)",m.druck,"bar",'oninput="mwPrev()"')}</div>
+  ${ufield("mex","Stammwürze / Extrakt aktuell",m.ext,"°P",'oninput="mwPrev()"')}
+  <label for="mno">Notiz</label><input type="text" id="mno" value="${esc(m.note)}">
+  <div class="sum" id="mprev"></div>
+  ${btns(back?"closeSheet()":`tankDetail('${tid}')`,"Speichern",`saveMw('${tid}',${mid?`'${mid}'`:"null"})`)}
+  ${mid?`<button class="btn danger wide" style="margin-top:10px" onclick="if(ok2(this))delMw('${tid}','${mid}')">Messwert löschen</button>`:""}`);
+  window._mwT=t;mwPrev()}
+function mwPrev(){const t=window._mwT,T=opt($("#mtemp").value),P=opt($("#mdr").value),E=opt($("#mex").value),o=[];
+  if(T!=null&&P!=null)o.push(`<b>${f2(co2(T,P))} g/l CO₂</b> (${f2(co2(T,P)/1.96)} Vol)`);
+  if(E!=null&&t.plato>0){const a=alk(t.plato,E);o.push(`Vergärungsgrad scheinbar ${f(a.Vs)} % · ca. ${f(a.Av,2)} % vol`)}
+  $("#mprev").innerHTML=o.length?o.join("<br>"):`<span class="hint">Temperatur und Druck ergeben den CO₂-Gehalt.</span>`}
+function saveMw(tid,mid){const t=S.tanks.find(x=>x.id===tid);const d=$("#md").value;if(!d)return toast("Bitte ein Datum wählen");
+  const ts=new Date(d+"T"+($("#mt").value||"12:00")).getTime(),o={ts,temp:opt($("#mtemp").value),druck:opt($("#mdr").value),ext:opt($("#mex").value),note:$("#mno").value.trim()};
+  if(o.temp==null&&o.druck==null&&o.ext==null)return toast("Bitte mindestens einen Wert eintragen");
+  const m=t.mw.find(x=>x.id===mid);if(m)Object.assign(m,o);else t.mw.push({id:uid(),...o});
+  save();render();if(window._mwBack)closeSheet();else tankDetail(tid);toast("Messwert gespeichert")}
+function delMw(tid,mid){const t=S.tanks.find(x=>x.id===tid);t.mw=t.mw.filter(x=>x.id!==mid);save();render();tankDetail(tid)}
+function pumpSheet(id){
+  const t=S.tanks.find(x=>x.id===id);if(!t)return;
+  const tg=S.tanks.filter(x=>x.id!==id&&((x.vol<=0&&!x.dirty)||(x.vol>0&&x.vol<x.cap&&x.sortId&&x.sortId===t.sortId)));
+  if(!tg.length)return sheet(`<h2>Umpumpen</h2><p>Es gibt keinen freien, gereinigten Tank und keinen Tank mit derselben Sorte.</p><button class="btn ghost wide" onclick="tankDetail('${id}')">Zurück</button>`);
+  sheet(`<h2>Umpumpen aus ${esc(t.name)}</h2><p class="hint">${esc(t.sorte)||"Ohne Sorte"} · ${hl(t.vol)} hl im Tank</p>
+  <label for="pz">Ziel-Tank</label><select id="pz">${tg.map(x=>`<option value="${x.id}">${esc(x.name)} – ${x.vol>0?hl(x.vol)+" hl "+esc(x.sorte):"frei"} (frei ${hl(x.cap-x.vol)} hl)</option>`).join("")}</select>
+  <div class="row2">${ufield("pm","Menge",hv(t.vol),"hl")}${ufield("pl","Verlust","","hl")}</div>
+  <label for="pp">Phase im Ziel-Tank</label><select id="pp">${["gaerung","reifung","lager","bereit"].map(p=>`<option value="${p}" ${p==="lager"?"selected":""}>${PH[p][0]}</option>`).join("")}</select>
+  ${btns(`tankDetail('${id}')`,"Umpumpen",`savePump('${id}')`)}`)}
+function savePump(id){
+  const t=S.tanks.find(x=>x.id===id),z=S.tanks.find(x=>x.id===$("#pz").value),m=inL($("#pm").value),loss=inL($("#pl").value);
+  if(!t||!z)return;if(m<=0)return toast("Bitte eine Menge eingeben");
+  if(m+loss>t.vol+0.001)return toast(`Im ${t.name} sind nur ${hl(t.vol)} hl`);
+  if(z.vol+m>z.cap+0.001)return toast(`In ${z.name} passen nur noch ${hl(z.cap-z.vol)} hl`);
+  const was=z.vol<=0;
+  if(was)Object.assign(z,{sortId:t.sortId,sorte:t.sorte,plato:t.plato,color:t.color,sude:(t.sude||[]).slice()});
+  else{z.plato=(z.vol*(z.plato||0)+m*(t.plato||0))/(z.vol+m);z.sude=[...new Set([...(z.sude||[]),...(t.sude||[])])]}
+  const bf=t.befuellt;setVol(z,z.vol+m);if(was&&bf)z.befuellt=bf;z.phase=$("#pp").value;
+  setVol(t,t.vol-m-loss);
+  tlog(t,`${hl(m)} hl umgepumpt nach ${z.name}${loss?`, Verlust ${hl(loss)} hl`:""}`);tlog(z,`${hl(m)} hl aus ${t.name} übernommen`);
+  save();render();tankDetail(z.id);toast(`${hl(m)} hl nach ${z.name} gepumpt`)}
+
+/* ---------- Abfüllen ---------- */
+let F={tank:null,n10:0,n30:0,loss:"",note:"",date:""};
+function curTank(){if(!S.tanks.find(t=>t.id===F.tank)){const t=S.tanks.find(t=>t.phase==="bereit")||S.tanks.find(t=>t.vol>0)||S.tanks[0];F.tank=t?t.id:null}return S.tanks.find(t=>t.id===F.tank)}
+function fillView(){
+  if(!S.tanks.length)return empty(`Zuerst einen Tank anlegen.<br><br><button class="btn" onclick="go('keller/tanks')">Zu den Tanks</button>`);
+  const t=curTank(),lg=leergut();
+  let h=`<div class="chips">${S.tanks.map(x=>`<button class="chip ${x.id===t.id?"on":""}" onclick="F.tank='${x.id}';render()"><b>${esc(x.name)}</b>${esc(x.sorte)||"–"} · ${hl(x.vol)} hl${x.phase==="bereit"?` <span class="good">✓</span>`:""}</button>`).join("")}</div>`;
+  h+=`<div class="card">`+[["30",F.n30],["10",F.n10]].map(([s,n])=>`<div class="step"><span class="l">${s}-l-Fässer</span><div class="ctl"><button onclick="stepK(${s},-1)" aria-label="weniger">−</button><output>${n}</output><button onclick="stepK(${s},1)" aria-label="mehr">+</button></div></div>`).join("")+
+  `<button class="btn ghost sm wide" onclick="restVert()">Tankinhalt auf Fässer verteilen</button>
+  <div class="row2">${ufield("fl","Verlust",F.loss,"hl",'placeholder="0,00" oninput="F.loss=this.value;fillSum()"')}<div><label for="fn">Charge / Notiz</label><input type="text" id="fn" value="${esc(F.note)}" oninput="F.note=this.value"></div></div>
+  <label for="fd">Datum</label><input type="date" id="fd" value="${F.date||isoDay(Date.now())}" max="${isoDay(Date.now())}" onchange="F.date=this.value"><p class="hint" style="margin:4px 0 0">Abfüllung vergessen? Datum ändern und nachtragen.</p>
+  <div class="sum" id="sum"></div><button class="btn wide" id="gofill" onclick="submitFill()">Abfüllung eintragen</button></div>`;
+  if(S.lzaehl.length)h+=`<p class="hint">Sauberes Leergut: <b id="lgi">${lg.sa.k30} × 30 l · ${lg.sa.k10} × 10 l</b></p>`;
+  return h}
+function stepK(s,d){const k="n"+s;F[k]=Math.max(0,F[k]+d);render()}
+function restVert(){const t=curTank();if(!t)return;const v=t.vol-inL(F.loss);F.n30=Math.max(0,Math.floor(v/30));F.n10=Math.max(0,Math.floor((v-F.n30*30)/10));render()}
+function fillSum(){
+  const t=curTank(),el=$("#sum");if(!t||!el)return;
+  const l=F.n10*10+F.n30*30,loss=inL(F.loss),rest=t.vol-l-loss,bad=rest<-0.001,lg=leergut();
+  const lgBad=S.lzaehl.length&&(F.n30>lg.sa.k30||F.n10>lg.sa.k10);
+  el.className="sum"+(bad?" bad":"");
+  el.innerHTML=`<div class="num">${hl(l)} hl <small>in Fässern${loss?` + ${hl(loss)} hl Verlust`:""}</small></div><div class="${bad?"low":"hint"}">${bad?`Zu wenig im Tank: es fehlen ${hl(-rest)} hl`:`Rest im ${esc(t.name)}: ${hl(rest)} hl`}</div>${lgBad?`<div class="low">Mehr Fässer als sauberes Leergut gezählt</div>`:""}${l?matCheck({sorte:t.sorte,k30:F.n30,k10:F.n10}):""}`;
+  $("#gofill").disabled=bad||l<=0}
+function submitFill(){
+  const t=curTank(),l=F.n10*10+F.n30*30,loss=inL(F.loss);
+  if(!t||l<=0||l+loss>t.vol+0.001)return;
+  const dd=F.date||isoDay(Date.now());if(dd>isoDay(Date.now()))return toast("Datum liegt in der Zukunft");
+  const ts=dd===isoDay(Date.now())?Date.now():dayTs(dd);
+  setVol(t,t.vol-l-loss);
+  const e={id:uid(),ts,tank:t.id,tname:t.name,sorte:t.sorte,plato:t.plato||0,k10:F.n10,k30:F.n30,loss,note:F.note.trim(),l};S.log.push(e);S.log.sort((a,b)=>b.ts-a.ts);bookMat(e);
+  tlog(t,`Abgefüllt: ${desc({k10:F.n10,k30:F.n30})} = ${hl(l)} hl`);
+  save();toast(`Eingetragen: ${hl(l)} hl aus ${t.name}`+(t.vol<=0?" – Tank ist jetzt leer":""));
+  Object.assign(F,{n10:0,n30:0,loss:"",note:"",date:""});render()}
+
+/* ---------- Verlauf ---------- */
+let VL=80;
+function logView(){
+  let h=`<div class="bar"><span></span><button class="btn sm ghost" onclick="go('mehr/einstellungen')">Sicherung</button></div>`;
+  if(!S.log.length)return h+empty("Noch keine Abfüllung eingetragen.");
+  const today=isoDay(Date.now()),te=S.log.filter(e=>isoDay(e.ts)===today);
+  h+=`<div class="card"><div class="hint">Heute</div><div class="tot"><div>${te.reduce((a,e)=>a+e.k30,0)}<small>30-l-Fässer</small></div><div>${te.reduce((a,e)=>a+e.k10,0)}<small>10-l-Fässer</small></div>${te.some(e=>e.fl)?`<div>${f(te.reduce((a,e)=>a+(e.fl?e.fl.n:0),0),0)}<small>Flaschen</small></div>`:""}<div>${hl(te.reduce((a,e)=>a+e.l,0))}<small>Hektoliter</small></div></div>${te.length?`<button class="btn ghost wide" style="margin-top:12px" onclick="copyDay()">Tagesbericht kopieren</button>`:""}</div>`;
+  h+=`<p class="hint" style="margin:0 0 6px">Eintrag antippen zum Bearbeiten.</p>`;let last="";
+  S.log.slice(0,VL).forEach(e=>{const d=dstr(e.ts);if(d!==last){h+=`<div class="day">${d}</div>`;last=d}
+    h+=`<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="editLog('${e.id}')"><div class="erow"><div><b>${esc(e.sorte)||"Ohne Sorte"}</b> · ${esc(e.tname)}<div>${desc(e)} = ${hl(e.l)} hl</div>${e.mhd?`<div class="hint">MHD ${dshort(dayTs(e.mhd))}.${e.mhd.slice(0,4)}</div>`:""}${e.loss?`<div class="hint">Verlust ${hl(e.loss)} hl</div>`:""}${e.note?`<div class="hint">${esc(e.note)}</div>`:""}</div><div style="text-align:right"><div class="hint">${tstr(e.ts)}</div><button class="btn ghost sm" style="margin-top:6px" onclick="event.stopPropagation();if(ok2(this,'Sicher?'))delLog('${e.id}')">Löschen</button></div></div></div>`});
+  if(S.log.length>VL)h+=`<button class="btn ghost wide" onclick="VL+=100;render()">Ältere anzeigen (${S.log.length-VL} weitere)</button>`;
+  return h}
+function delLog(id){const e=S.log.find(x=>x.id===id),t=S.tanks.find(x=>x.id===e.tank);
+  if(t){setVol(t,Math.min(t.cap,t.vol+e.l+(e.loss||0)));tlog(t,`Abfüllung gelöscht, ${hl(e.l+(e.loss||0))} hl zurückgebucht`);toast(`${hl(e.l+(e.loss||0))} hl zurück in ${t.name}`)}
+  unbookMat(id);S.log=S.log.filter(x=>x.id!==id);save();render()}
+function editLog(id){
+  const e=S.log.find(x=>x.id===id);if(!e)return;window._el=id;
+  sheet(`<h2>Eintrag bearbeiten</h2>
+  <div class="row2"><div><label for="ed">Datum</label><input type="date" id="ed" value="${isoDay(e.ts)}" max="${isoDay(Date.now())}"></div><div><label for="et">Uhrzeit</label><input type="time" id="et" value="${tstr(e.ts)}"></div></div>
+  <label for="etk">Tank</label><select id="etk" onchange="elTank()">${S.tanks.map(t=>`<option value="${t.id}" ${t.id===e.tank?"selected":""}>${esc(t.name)}</option>`).join("")}${S.tanks.find(t=>t.id===e.tank)?"":`<option value="" selected>${esc(e.tname)} (gelöscht)</option>`}</select>
+  ${e.fl?`<div class="row2"><div><label for="eft">Flaschentyp</label><select id="eft">${S.flTypen.map(t=>`<option value="${t.id}" ${t.id===e.fl.typ?"selected":""}>${esc(t.name)}</option>`).join("")}</select></div>${ifield("efn","Flaschen",e.fl.n)}</div><label for="emh">MHD</label><input type="date" id="emh" value="${e.mhd||""}">`:`<div class="row2">${ifield("e30","30-l-Fässer",e.k30)}${ifield("e10","10-l-Fässer",e.k10)}</div>`}
+  <div class="row2">${ufield("elo","Verlust",e.loss?hv(e.loss):"","hl")}${ufield("epl","Stammwürze",e.plato||"","°P")}</div>
+  <label for="eso">Sorte</label><input type="text" id="eso" value="${esc(e.sorte)}">
+  <label for="eno">Charge / Notiz</label><input type="text" id="eno" value="${esc(e.note)}">
+  ${btns("closeSheet()","Speichern","saveLog()")}`)}
+function elTank(){const t=S.tanks.find(x=>x.id===$("#etk").value);if(t){$("#eso").value=t.sorte;$("#epl").value=dec(t.plato||"")}}
+function saveLog(){
+  const e=S.log.find(x=>x.id===window._el);if(!e)return;
+  const d=$("#ed").value,tm=$("#et").value||"12:00";if(!d)return toast("Bitte ein Datum wählen");
+  const ts=new Date(d+"T"+tm).getTime();if(ts>Date.now()+60000)return toast("Datum liegt in der Zukunft");
+  let k30=0,k10=0,fl=null,l;if(e.fl){const ty=flT($("#eft").value)||{id:e.fl.typ,l:e.fl.l};fl={typ:ty.id,n:int($("#efn").value),l:ty.l};l=r2(fl.n*fl.l)}else{k30=int($("#e30").value);k10=int($("#e10").value);l=k10*10+k30*30}
+  const loss=inL($("#elo").value);
+  if(l<=0)return toast(e.fl?"Mindestens eine Flasche eintragen":"Mindestens ein Fass eintragen");
+  const oldT=S.tanks.find(x=>x.id===e.tank),newT=S.tanks.find(x=>x.id===$("#etk").value);
+  const rOld=oldT?Math.min(oldT.cap,r2(oldT.vol+e.l+(e.loss||0))):0;
+  const avail=newT?(newT===oldT?rOld:newT.vol):Infinity;
+  if(l+loss>avail+0.001)return toast("Im Tank sind nur "+hl(avail)+" hl verfügbar");
+  if(oldT)setVol(oldT,rOld);
+  if(newT)setVol(newT,newT.vol-l-loss);
+  Object.assign(e,{ts,tank:newT?newT.id:e.tank,tname:newT?newT.name:e.tname,sorte:$("#eso").value.trim(),plato:num($("#epl").value),k10,k30,loss,note:$("#eno").value.trim(),l});if(fl){e.fl=fl;e.mhd=$("#emh").value}
+  unbookMat(e.id);bookMat(e);
+  S.log.sort((a,b)=>b.ts-a.ts);save();closeSheet();render();toast("Eintrag gespeichert")}
+async function copyText(tx,title){try{await navigator.clipboard.writeText(tx);toast(title+" kopiert")}catch(e){sheet(`<h2>${title}</h2><textarea readonly>${esc(tx)}</textarea><button class="btn wide" style="margin-top:10px" onclick="closeSheet()">Schließen</button>`)}}
+function copyDay(){
+  const today=isoDay(Date.now()),te=S.log.filter(e=>isoDay(e.ts)===today).reverse();
+  const by={};te.forEach(e=>{const k=(e.sorte||"Ohne Sorte")+" ("+e.tname+")";(by[k]=by[k]||{k10:0,k30:0,l:0,fn:{}});by[k].k10+=e.k10;by[k].k30+=e.k30;by[k].l+=e.l;if(e.fl){const nm=flName(e.fl);by[k].fn[nm]=(by[k].fn[nm]||0)+e.fl.n}});
+  copyText("Abfüllung "+dstr(Date.now())+"\n"+Object.entries(by).map(([k,v])=>`${k}: ${desc(v)} = ${hl(v.l)} hl`).join("\n"),"Tagesbericht")}
+
+/* ---------- Sudhaus: Sudplan ---------- */
+const nextNr=()=>S.sude.reduce((a,s)=>Math.max(a,s.nr||0),0)+1;
+function sudCard(s){
+  const so=S.sorten.find(x=>x.id===s.sortId),t=S.tanks.find(x=>x.id===s.tank),done=s.status==="gebraut",od=!done&&isoDay(s.datum)<isoDay(Date.now()),d=new Date(s.datum);
+  return `<button class="card rowbtn" onclick="editSud('${s.id}')"><span class="datebox" ${od?'style="color:var(--warn)"':""}><small>${wd(s.datum)}</small>${d.getDate()}<small>${MS[d.getMonth()]}</small></span><span class="tinfo"><span class="tname" style="display:block"><i class="cdot" style="background:${so?so.color:"#999"}"></i>${esc(s.sorte||"Ohne Sorte")}</span><span class="hint">Sud ${s.nr} · ${hl(done&&s.ist?s.ist.l:s.l)} hl${t?" → "+esc(t.name):""}</span><br>${done?`<span class="badge">Gebraut${s.ist&&s.ist.plato?" · "+f(s.ist.plato,2)+" °P":""}</span>`:od?`<span class="badge" style="color:var(--warn)">Überfällig</span>`:`<span class="badge">Geplant</span>`}</span></button>`}
+function planView(){
+  const pl=S.sude.filter(s=>s.status==="geplant").sort((a,b)=>a.datum-b.datum),gb=S.sude.filter(s=>s.status==="gebraut").sort((a,b)=>b.datum-a.datum);
+  let h=`<div class="bar"><span class="sub" style="margin:0">${pl.length} geplant · ${pl.reduce((a,s)=>a+s.l,0)?hl(pl.reduce((a,s)=>a+s.l,0))+" hl":""}</span><button class="btn sm" onclick="editSud()">Sud planen</button></div>`;
+  if(!S.sude.length)return h+empty("Noch kein Sud geplant. Plane Brautage mit Sorte, Menge und Ziel-Tank. Mit Rezept zeigt der Reiter „Bedarf“, welche Rohstoffe du brauchst.");
+  let lw="";pl.forEach(s=>{const w=mondayStart(s.datum);if(w!==lw){h+=`<div class="sec">KW ${kw(s.datum)} · ${dshort(w)}–${dshort(w+6*DAY)}</div>`;lw=w}h+=sudCard(s)});
+  if(gb.length)h+=`<div class="sec">Gebraut</div>`+gb.slice(0,20).map(sudCard).join("");
+  return h}
+function tankOpts(sel){return S.tanks.map(t=>`<option value="${t.id}" ${t.id===sel?"selected":""}>${esc(t.name)} – ${t.vol>0?esc(t.sorte||"belegt")+", "+hl(t.vol)+" hl":t.dirty?"ungereinigt":"frei"} (${hl(t.cap)} hl)</option>`).join("")}
+function editSud(id){
+  const s=S.sude.find(x=>x.id===id)||{id:null,nr:nextNr(),datum:dayTs(isoDay(Date.now()+DAY)),sortId:"",l:"",tank:"",status:"geplant",note:""};
+  const done=s.status==="gebraut";
+  if(!done&&!S.sorten.length)return sheet(`<h2>Sud planen</h2><p>Lege zuerst eine Sorte an.</p><button class="btn wide" onclick="go('sudhaus/sorten');closeSheet()">Zu den Sorten</button>`);
+  sheet(`<h2>${s.id?`Sud ${s.nr}${done?" · gebraut":""}`:"Sud planen"}</h2>
+  <div class="row2"><div><label for="sd">Brautag</label><input type="date" id="sd" value="${isoDay(s.datum)}"></div>${ifield("snr","Sud-Nr.",s.nr)}</div>
+  ${done?`<div class="sum"><b>${esc(s.sorte)}</b><br>${hl(s.ist.l)} hl ${s.ist.plato?`· ${f(s.ist.plato,2)} °P`:""}${s.tank&&S.tanks.find(t=>t.id===s.tank)?` → ${esc(S.tanks.find(t=>t.id===s.tank).name)}`:""}${s.ist.roh?"<br><span class='hint'>Rohstoffe wurden abgebucht</span>":""}</div>`:
+  `<label for="sso">Sorte</label><select id="sso" onchange="sudSorte()"><option value="">Bitte wählen</option>${S.sorten.slice().sort(byName).map(x=>`<option value="${x.id}" ${x.id===s.sortId?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+  ${ufield("shl","Ausschlagmenge",s.l===""?"":hv(s.l),"hl",'oninput="sudNeed()"')}
+  <label for="stk">Ziel-Tank</label><select id="stk"><option value="">Noch offen</option>${tankOpts(s.tank)}</select>
+  <div id="sneed"></div>`}
+  <label for="sno">Notiz</label><input type="text" id="sno" value="${esc(s.note)}">
+  ${btns("closeSheet()","Speichern",`saveSud(${s.id?`'${s.id}'`:"null"})`)}
+  ${done?"":`<button class="btn wide" style="margin-top:10px" onclick="saveSud(${s.id?`'${s.id}'`:"null"},1)">Gebraut – Würze anstellen</button>`}
+  ${s.id?`<button class="btn danger wide" style="margin-top:10px" onclick="if(ok2(this,'${done?"Löschen? Lager und Tank bleiben unverändert":"Wirklich löschen? Nochmal tippen"}'))delSud('${s.id}')">Sud löschen</button>`:""}`);
+  if(!done)sudNeed()}
+function sudSorte(){const so=S.sorten.find(x=>x.id===$("#sso").value);if(so&&so.rezept.l&&!$("#shl").value)$("#shl").value=dec(hv(so.rezept.l));sudNeed()}
+function sudNeed(){const el=$("#sneed");if(!el)return;const so=S.sorten.find(x=>x.id===$("#sso").value),l=inL($("#shl").value),rz=so&&so.rezept;
+  if(!so){el.innerHTML="";return}
+  if(!rz.l||!rz.items.length){el.innerHTML=`<p class="hint">Für ${esc(so.name)} ist noch kein Rezept hinterlegt. Ohne Rezept wird kein Rohstoffbedarf berechnet.</p>`;return}
+  const fc=l/rz.l,k=rezKosten(so,l);
+  el.innerHTML=`<div class="sec">Rohstoffe für diesen Sud</div><div class="card" style="padding:4px 12px;margin:0">${rz.items.map(it=>{const r=S.rohstoffe.find(x=>x.id===it.rid);if(!r)return"";const q=it.menge*fc,b=rbest(r.id);return `<div class="lrow" style="cursor:default"><span>${esc(r.name)}</span><span class="${b<q?"low":""}">${fq(q,r.einheit)} <span class="hint">/ ${fq(b,r.einheit)}</span></span></div>`}).join("")}</div>${k&&k.k?`<p class="hint">Rohstoffkosten ca. ${eur(k.k)}${l?` · ${eur(k.k/(l/100))} je hl`:""}${k.all?"":" (nicht alle Preise erfasst)"}</p>`:""}`}
+function saveSud(id,brew){
+  const d=$("#sd").value;if(!d)return toast("Bitte einen Brautag wählen");
+  let s=S.sude.find(x=>x.id===id);const nr=int($("#snr").value)||nextNr();
+  if(S.sude.some(x=>x.id!==id&&x.nr===nr))return toast(`Sud-Nr. ${nr} gibt es schon`);
+  if(s&&s.status==="gebraut"){Object.assign(s,{datum:dayTs(d),nr,note:$("#sno").value.trim()});save();closeSheet();render();return}
+  const so=S.sorten.find(x=>x.id===$("#sso").value),l=inL($("#shl").value);
+  if(!so)return toast("Bitte eine Sorte wählen");if(l<=0)return toast("Bitte die Ausschlagmenge eingeben");
+  const o={datum:dayTs(d),nr,sortId:so.id,sorte:so.name,l,tank:$("#stk").value,note:$("#sno").value.trim()};
+  if(s)Object.assign(s,o);else{s={id:uid(),status:"geplant",...o};S.sude.push(s)}
+  save();render();if(brew)brewSheet(s.id);else{closeSheet();toast(`Sud ${nr} gespeichert`)}}
+function delSud(id){S.sude=S.sude.filter(x=>x.id!==id);save();closeSheet();render()}
+/* ---------- Gärkeller: Anstellen ---------- */
+let AN={sid:"",tank:"",ack:false};
+function brewSheet(id){anstellen(id)}
+function anstellen(sid){AN={sid:sid||"",tank:"",ack:false};anTankSheet()}
+function anTankSheet(){
+  const fr=S.tanks.filter(t=>t.vol<=0),s=S.sude.find(x=>x.id===AN.sid);
+  sheet(`<h2>Würze anstellen</h2><p class="hint" style="margin-top:0">${s?`Sud ${s.nr} · ${esc(s.sorte)} · `:""}Schritt 1: Tank wählen. Ein leerer Tank bekommt einen neuen Sud, ein Tank in Gärung kann weitere Sude derselben Sorte bekommen.</p>
+  ${fr.length?`<div class="card" style="padding:2px 14px">${fr.map(t=>`<button class="lrow" onclick="anPick('${t.id}')"><span><b>${esc(t.name)}</b> <span class="hint">${esc(t.typ)} · ${hl(t.cap)} hl</span></span><span class="${t.dirty?"low":"good"}">${t.dirty?"ungereinigt":"gereinigt"}</span></button>`).join("")}</div>`:`<p class="low">Es ist kein Tank leer.</p>`}
+  ${(()=>{const so=s&&s.sortId,gt=S.tanks.filter(t=>t.vol>0&&t.phase==="gaerung"&&t.vol<t.cap&&(!so||t.sortId===so));return gt.length?`<div class="sec">Mehrfachsud – auf Tank in Gärung drauflassen</div><div class="card" style="padding:2px 14px">${gt.map(t=>`<button class="lrow" onclick="anPick('${t.id}')"><span><b>${esc(t.name)}</b> <span class="hint">${esc(t.sorte)} · Sud ${(t.sude||[]).join(", ")}</span></span><span class="hint">frei ${hl(t.cap-t.vol)} hl</span></button>`).join("")}</div>`:""})()}
+  ${S.tanks.some(t=>t.vol>0&&t.phase!=="gaerung")?`<p class="hint">Belegt: ${S.tanks.filter(t=>t.vol>0&&t.phase!=="gaerung").map(t=>esc(t.name)).join(", ")}</p>`:""}
+  <button class="btn ghost wide" onclick="closeSheet()">Abbrechen</button>`)}
+function anDrauf(id){AN={sid:"",tank:id,ack:false};anForm()}
+function anPick(id){const t=S.tanks.find(x=>x.id===id);if(!t)return;AN.tank=id;AN.ack=false;
+  if(t.vol<=0&&t.dirty)return sheet(`<h2 class="low">Tank ist ungereinigt</h2><p><b>${esc(t.name)}</b> ist als leer, aber <b>nicht gereinigt</b> markiert.</p><p class="hint">Befülle ihn nur, wenn er tatsächlich gereinigt wurde oder du das bewusst in Kauf nimmst. Die Quittierung wird in der Tank-Chronik vermerkt.</p>
+  <button class="btn danger wide" style="margin-top:8px" onclick="AN.ack=true;anForm()">Hinweis quittieren und befüllen</button><button class="btn ghost wide" style="margin-top:10px" onclick="anTankSheet()">Anderen Tank wählen</button>`);
+  anForm()}
+function anForm(){
+  const t=S.tanks.find(x=>x.id===AN.tank);if(!t)return anTankSheet();
+  const add=t.vol>0,pl=S.sude.filter(s=>s.status==="geplant"&&(!add||s.sortId===t.sortId)).sort((a,b)=>a.datum-b.datum);
+  const def=AN.sid||(pl.find(s=>s.tank===t.id)||pl[0]||{}).id||"neu",now=Date.now();
+  sheet(`<h2>${add?"Drauflassen in ":"Anstellen in "}${esc(t.name)}</h2>${add?`<div class="sum" style="margin-top:0">Mehrfachsud: ${esc(t.sorte)} · bereits Sud ${(t.sude||[]).join(", ")} · ${hl(t.vol)} hl · Ø ${f(t.plato,2)} °P<br><span class="hint">frei ${hl(t.cap-t.vol)} hl · Gärtag zählt ab dem ersten Sud</span></div>`:AN.ack?`<p class="low" style="margin-top:0">Warnhinweis „ungereinigt“ quittiert</p>`:`<p class="hint" style="margin-top:0">${esc(t.typ)} · ${hl(t.cap)} hl</p>`}
+  <label for="as_s">Sud</label><select id="as_s" onchange="anSud(1)">${pl.map(s=>`<option value="${s.id}" ${s.id===def?"selected":""}>Sud ${s.nr} · ${esc(s.sorte)} · ${hl(s.l)} hl (${dshort(s.datum)})</option>`).join("")}<option value="neu" ${def==="neu"?"selected":""}>Neuer Sud ohne Planung</option></select>
+  <div id="as_new"><div class="row2"><div><label for="as_so">Sorte</label><select id="as_so" onchange="anSud(1)" ${add?"disabled":""}><option value="">Bitte wählen</option>${S.sorten.slice().sort(byName).map(x=>`<option value="${x.id}" ${add&&x.id===t.sortId?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>${ifield("as_nr","Sud-Nr.",nextNr())}</div></div>
+  <div class="row2">${ufield("as_l","Menge Würze","","hl",'oninput="anSud()"')}${ufield("as_p","Stammwürze","","°P")}</div>
+  <div class="row2">${ufield("as_t",add?"Temperatur im Tank":"Anstelltemperatur","","°C")}<div><label for="as_d">Datum</label><input type="date" id="as_d" value="${isoDay(now)}" max="${isoDay(now)}"></div></div>
+  <div id="as_roh"></div>
+  ${btns("anTankSheet()",add?"Drauflassen":"Anstellen","anSave()")}`);anSud(1)}
+function anSud(full){
+  const s=S.sude.find(x=>x.id===$("#as_s").value);$("#as_new").style.display=s?"none":"";
+  const so=S.sorten.find(x=>x.id===(s?s.sortId:$("#as_so").value));
+  if(full){if(s)$("#as_l").value=dec(hv(s.l));else if(so&&so.rezept.l&&!$("#as_l").value)$("#as_l").value=dec(hv(so.rezept.l));if(so)$("#as_p").value=dec(so.plato||"")}
+  const rz=so&&so.rezept,L=inL($("#as_l").value),el=$("#as_roh");
+  if(rz&&rz.l&&rz.items.length&&L>0){const was=$("#as_r")?$("#as_r").checked:true;el.innerHTML=`<label class="chk"><input type="checkbox" id="as_r" ${was?"checked":""}> Rohstoffe laut Rezept abbuchen</label><div class="hint" style="margin-left:34px">${rz.items.map(it=>{const r=S.rohstoffe.find(x=>x.id===it.rid);return r?`${esc(r.name)}: ${fq(it.menge*L/rz.l,r.einheit)}`:""}).filter(Boolean).join("<br>")}</div>`}
+  else el.innerHTML=so&&!(rz&&rz.items.length)?`<p class="hint">Kein Rezept hinterlegt – es werden keine Rohstoffe abgebucht.</p>`:""}
+function anSave(){
+  const t=S.tanks.find(x=>x.id===AN.tank);if(!t)return;
+  const add=t.vol>0;
+  if(add&&t.phase!=="gaerung")return toast(`${t.name} ist nicht in Gärung`);
+  if(!add&&t.dirty&&!AN.ack)return anPick(t.id);
+  let s=S.sude.find(x=>x.id===$("#as_s").value);
+  const so=S.sorten.find(x=>x.id===(s?s.sortId:$("#as_so").value)),L=inL($("#as_l").value),P=num($("#as_p").value),T=opt($("#as_t").value),d=$("#as_d").value;
+  if(!so)return toast("Bitte eine Sorte wählen");if(L<=0)return toast("Bitte die Menge eingeben");
+  if(add&&so.id!==t.sortId)return toast(`Im ${t.name} gärt ${t.sorte} – nur dieselbe Sorte drauflassen`);
+  if(t.vol+L>t.cap+0.001)return toast(`In ${t.name} passen nur noch ${hl(t.cap-t.vol)} hl`);
+  if(P<=0)return toast("Bitte die Stammwürze eingeben");if(!d)return toast("Bitte ein Datum wählen");
+  if(!s){const nr=int($("#as_nr").value)||nextNr();if(S.sude.some(x=>x.nr===nr))return toast(`Sud-Nr. ${nr} gibt es schon`);
+    s={id:uid(),nr,datum:0,sortId:so.id,sorte:so.name,l:L,tank:t.id,status:"geplant",note:""};S.sude.push(s)}
+  const ts=d===isoDay(Date.now())?Date.now():dayTs(d),roh=$("#as_r")&&$("#as_r").checked,rz=so.rezept;
+  if(roh)rz.items.forEach(it=>{if(S.rohstoffe.some(r=>r.id===it.rid))S.rbew.push({id:uid(),ts,rid:it.rid,menge:-Math.round(it.menge*L/rz.l*1000)/1000,lager:defL(),typ:"sud",note:`Sud ${s.nr} · ${s.sorte}`,sud:s.id})});
+  if(AN.ack)tlog(t,"Warnhinweis „ungereinigt“ quittiert");
+  if(add){t.plato=(t.vol*(t.plato||0)+L*P)/(t.vol+L);t.sude=[...(t.sude||[]),s.nr];t.anst=[...(t.anst||[]),{nr:s.nr,ts,l:L,p:P}];setVol(t,t.vol+L);
+    if(T!=null)t.mw.push({id:uid(),ts,temp:T,druck:null,ext:null,note:`Sud ${s.nr} drauf`});
+    tlog(t,`Sud ${s.nr} draufgelassen: ${hl(L)} hl, ${f(P,2)} °P · jetzt ${hl(t.vol)} hl`)}
+  else{Object.assign(t,{sortId:so.id,sorte:so.name,plato:P,color:so.color,sude:[s.nr],anst:[{nr:s.nr,ts,l:L,p:P}]});
+    setVol(t,L);t.befuellt=ts;t.phase="gaerung";t.dirty=false;
+    t.mw.push({id:uid(),ts,temp:T,druck:null,ext:P,note:"Anstellen"});
+    tlog(t,`Sud ${s.nr} angestellt: ${hl(L)} hl, ${f(P,2)} °P${T!=null?`, ${f(T)} °C`:""}`)}
+  Object.assign(s,{status:"gebraut",datum:ts,tank:t.id,ist:{plato:P,l:L,ts:Date.now(),roh:!!roh}});
+  save();closeSheet();go("keller/gaer");toast(`Sud ${s.nr} in ${t.name} ${add?"draufgelassen":"angestellt"}`)}
+
+/* ---------- Gärkeller: Übersicht & Diagramm ---------- */
+function gaerView(){
+  const g=S.tanks.filter(t=>t.vol>0&&t.phase==="gaerung").sort((a,b)=>(a.befuellt||0)-(b.befuellt||0)),fr=S.tanks.filter(t=>t.vol<=0);
+  let h=`<div class="bar"><span class="sub" style="margin:0">${g.length} in Gärung · ${fr.length} leer${fr.some(t=>t.dirty)?` (${fr.filter(t=>t.dirty).length} ungereinigt)`:""}</span><button class="btn sm" onclick="anstellen()">Würze anstellen</button></div>`;
+  if(!g.length)return h+empty("Gerade ist kein Sud in Gärung. Mit „Würze anstellen“ befüllst du einen leeren Tank mit einem neuen Sud.");
+  g.forEach(t=>{const d=tankDays(t),ms=gMw(t),le=ms.filter(m=>m.ext!=null).pop(),lt=ms.filter(m=>m.temp!=null).pop(),a=le&&t.plato?alk(t.plato,le.ext):null;
+    h+=`<div class="card"><div class="erow"><div><div class="tname"><i class="cdot" style="background:${t.color}"></i>${esc(t.sorte||"Ohne Sorte")}</div><div class="hint">${esc(t.name)} · ${t.sude&&t.sude.length?"Sud "+t.sude.join(", ")+" · ":""}${hl(t.vol)} hl · Tag ${d||1}</div></div><button class="btn ghost sm" onclick="tankDetail('${t.id}')">Tank</button></div>
+    <div class="tot" style="margin:10px 0 4px"><div>${lt?f(lt.temp,1):"–"}<small>°C aktuell</small></div><div>${le?f(le.ext,2):"–"}<small>°P aktuell</small></div><div>${f(t.plato,2)}<small>°P ${(t.sude||[]).length>1?"Ø Würze":"angestellt"}</small></div>${a?`<div>${f(a.Vs,0)} %<small>Vergärung scheinb.</small></div>`:""}</div>
+    ${lt||le?`<div class="hint">Letzter Messwert: ${dstr((lt&&le?(lt.ts>le.ts?lt:le):(lt||le)).ts)}</div>`:""}
+    ${(t.anst||[]).length>1?`<div class="hint">${t.anst.map(x=>`Sud ${x.nr}: ${dshort(x.ts)} · ${hl(x.l)} hl · ${f(x.p,2)} °P`).join("<br>")}</div>`:""}
+    ${gChart(t)}
+    <div class="row2" style="margin-top:10px"><button class="btn" onclick="mwSheet('${t.id}',null,1)">Messwert eintragen</button><button class="btn ghost" onclick="gEnd('${t.id}',this)">Gärung beendet</button></div>${t.vol<t.cap?`<button class="btn ghost wide" style="margin-top:10px" onclick="anDrauf('${t.id}')">Weiteren Sud drauflassen</button>`:""}</div>`});
+  return h}
+const gMw=t=>t.mw.filter(m=>m.ts>=(t.befuellt||0)-DAY).sort((a,b)=>a.ts-b.ts);
+function gEnd(id,b){if(!ok2(b,"Zur Reifung? Nochmal tippen"))return;const t=S.tanks.find(x=>x.id===id);t.phase="reifung";tlog(t,"Gärung beendet → Reifung");save();render();toast(`${t.name} ist jetzt in Reifung (Tanks)`)}
+function gChart(t){const ms=gMw(t),from=t.befuellt||(ms[0]&&ms[0].ts)||Date.now();
+  const e=ms.filter(m=>m.ext!=null),tp=ms.filter(m=>m.temp!=null);
+  if(!e.length&&!tp.length)return `<p class="hint">Noch keine Messwerte – trag Temperatur und Stammwürze ein, dann entsteht hier der Gärverlauf.</p>`;
+  const mk=(t.anst||[]).slice(1).map(x=>({d:Math.max(0,(x.ts-from)/DAY),t:"+S"+x.nr}));
+  mk.xm=Math.max(1,...ms.map(m=>(m.ts-from)/DAY));
+  return miniChart(e,"ext","Stammwürze","°P",from,mk)+miniChart(tp,"temp","Temperatur","°C",from,mk)}
+const CH={};let chN=0;
+function miniChart(pts,k,name,unit,from,mk){mk=mk||[];
+  if(!pts.length)return `<div class="hint" style="margin-top:8px">${name}: noch keine Werte</div>`;
+  const id="c"+(chN++),W=320,H=118,L=34,Rr=12,T=12,B=22,xs=pts.map(m=>Math.max(0,(m.ts-from)/DAY)),xmax=Math.max(1,mk.xm||0,...xs,...mk.map(m=>m.d)),vs=pts.map(m=>m[k]);
+  let lo=Math.min(...vs),hi=Math.max(...vs);if(k==="ext")lo=Math.min(0,lo);else{lo=Math.floor(lo-1);hi=Math.ceil(hi+1)}if(hi-lo<2){hi=lo+2}
+  const X=x=>L+x/xmax*(W-L-Rr),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B),tk=[lo,(lo+hi)/2,hi];
+  const path=pts.map((m,i)=>(i?"L":"M")+X(xs[i]).toFixed(1)+" "+Y(vs[i]).toFixed(1)).join(" "),li=pts.length-1;
+  CH[id]=pts.map((m,i)=>({x:X(xs[i]),y:Y(vs[i]),txt:`Tag ${Math.floor(xs[i])+1} · ${dshort(m.ts)} ${tstr(m.ts)}: ${f(vs[i],k==="ext"?2:1)} ${unit}`}));
+  return `<div class="chart"><div class="erow"><b style="font-size:14px">${name} <span class="hint">${unit}</span></b><span class="hint" id="cap_${id}">Antippen für Werte</span></div>
+  <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${name}verlauf" onpointerdown="chTap(event,'${id}')" onpointermove="chTap(event,'${id}')">
+  ${tk.map(v=>`<line x1="${L}" x2="${W-Rr}" y1="${Y(v)}" y2="${Y(v)}" class="gl"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${f(v,1)}</text>`).join("")}
+  <text x="${L}" y="${H-5}">Tag 1</text><text x="${W-Rr}" y="${H-5}" text-anchor="end">Tag ${Math.floor(xmax)+1}</text>
+  ${mk.map(m=>`<line x1="${X(m.d)}" x2="${X(m.d)}" y1="${T}" y2="${H-B}" class="gl" style="stroke-dasharray:2 3"/><text x="${X(m.d)+3}" y="${T+8}">${m.t}</text>`).join("")}
+  <line id="hl_${id}" y1="${T}" y2="${H-B}" class="hl" style="display:none"/>
+  <path d="${path}" class="ln"/>${pts.map((m,i)=>`<circle cx="${X(xs[i])}" cy="${Y(vs[i])}" r="4" class="pt"/>`).join("")}
+  <rect x="0" y="0" width="${W}" height="${H}" fill="transparent" stroke="none"/></svg>
+  <div class="hint" style="text-align:right;margin-top:-4px">zuletzt ${f(vs[li],k==="ext"?2:1)} ${unit}</div></div>`}
+function chTap(ev,id){const sv=ev.currentTarget,r=sv.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*320,p=CH[id];if(!p)return;let b=p[0];p.forEach(q=>{if(Math.abs(q.x-x)<Math.abs(b.x-x))b=q});
+  const c=$("#cap_"+id),h=$("#hl_"+id);if(c)c.textContent=b.txt;if(h){h.setAttribute("x1",b.x);h.setAttribute("x2",b.x);h.style.display=""}}
+
+/* ---------- Lager ---------- */
+const multiL=()=>S.lager.length>1;
+const lagName=id=>{const l=S.lager.find(x=>x.id===id);return l?l.name:"?"};
+const HOME=()=>S.lager[0].id;
+const defL=HOME;
+const flL=()=>S.lager.some(l=>l.id===S.set.lagerFl)?S.set.lagerFl:defL();
+function lagSel(id,sel,label="Lager",extra=""){if(!multiL())return `<input type="hidden" id="${id}" value="${sel||defL()}">`;return `<div><label for="${id}">${label}</label><select id="${id}" ${extra}>${S.lager.map(l=>`<option value="${l.id}" ${l.id===(sel||defL())?"selected":""}>${esc(l.name)}</option>`).join("")}</select></div>`}
+function lagSplit(r){if(!multiL()||!lagerable(r))return"";return S.lager.map(l=>{const b=rbest(r.id,l.id);return `${esc(l.name)} ${fq(b,r.einheit)}`}).join(" · ")}
+function lagBox(r){if(!multiL()||!lagerable(r))return"";const t=S.flTypen.find(x=>x.mat===r.id);return `<div class="card" style="padding:2px 14px;margin:10px 0 0">${S.lager.map(l=>{const b=rbest(r.id,l.id);return `<div class="lrow" style="cursor:default"><span>${esc(l.name)}</span><b class="${b<0?"low":""}">${fq(b,r.einheit)}${t?` <span class="hint">${kst(b,t)}</span>`:""}</b></div>`}).join("")}</div><button class="btn ghost wide" style="margin-top:10px" onclick="umSheet('${r.id}')">Zwischen Lagern umbuchen</button>`}
+function umSheet(rid){
+  if(!multiL())return toast("Leg zuerst ein zweites Lager an (Mehr → Daten)");
+  const ms=S.rohstoffe.filter(lagerable).sort((a,b)=>LKAT.indexOf(a.kat)-LKAT.indexOf(b.kat)||a.name.localeCompare(b.name,"de")),r=S.rohstoffe.find(x=>x.id===rid)||ms.find(x=>x.kat==="Leergut Flaschen")||ms[0];
+  if(!r)return toast("Noch kein Flaschen-Material (Kronenkorken, Etiketten, Leerflaschen) angelegt");
+  const L0=S.lager[0].id,L1=S.lager[1].id;
+  sheet(`<h2>Umbuchen</h2><p class="hint" style="margin-top:0">Leerflaschen, Kronenkorken oder Etiketten in ein anderes Lager verschieben, z. B. zum Abfüller.</p>
+  <label for="umr">Material</label><select id="umr" onchange="umUpd()">${ms.map(x=>`<option value="${x.id}" ${x.id===r.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select>
+  <div class="row2">${lagSel("umv",L0,"Von",'onchange="umUpd()"')}${lagSel("umn",L1,"Nach",'onchange="umUpd()"')}</div>
+  <div id="umq"></div><div class="hint" id="umi" style="margin-top:6px"></div>
+  <div class="row2"><div><label for="umd">Datum</label><input type="date" id="umd" value="${isoDay(Date.now())}" max="${isoDay(Date.now())}"></div><div><label for="umno">Notiz</label><input type="text" id="umno"></div></div>
+  ${btns(rid?`rsheet('${rid}')`:"closeSheet()","Umbuchen",`umSave(${rid?1:0})`)}`);umUpd(1)}
+function umUpd(first){const r=S.rohstoffe.find(x=>x.id===$("#umr").value),t=S.flTypen.find(x=>x.mat===r.id);
+  if(first||$("#umq").dataset.r!==r.id){$("#umq").dataset.r=r.id;$("#umq").innerHTML=t&&t.kasten?`<div class="row2">${ifield("umk",`Kästen à ${t.kasten}`,"")}${ifield("umf","Einzelflaschen","")}</div>`:ufield("umm","Menge","",r.einheit)}
+  const v=$("#umv").value;$("#umi").textContent=`Bestand ${lagName(v)}: ${fq(rbest(r.id,v),r.einheit)}${t?" ("+kst(rbest(r.id,v),t)+")":""} · ${lagName($("#umn").value)}: ${fq(rbest(r.id,$("#umn").value),r.einheit)}`}
+function umSave(back){const r=S.rohstoffe.find(x=>x.id===$("#umr").value),t=S.flTypen.find(x=>x.mat===r.id),v=$("#umv").value,n=$("#umn").value,d=$("#umd").value;
+  const q=$("#umk")?int($("#umk").value)*t.kasten+int($("#umf").value):num($("#umm").value);
+  if(v===n)return toast("Von und Nach müssen verschieden sein");if(q<=0)return toast("Bitte eine Menge eingeben");if(!d)return toast("Bitte ein Datum wählen");
+  const ts=d===isoDay(Date.now())?Date.now():dayTs(d),pair=uid(),note=`Umbuchung ${lagName(v)} → ${lagName(n)}${$("#umno").value.trim()?" · "+$("#umno").value.trim():""}`;
+  S.rbew.push({id:uid(),ts,rid:r.id,menge:-q,typ:"um",lager:v,pair,note},{id:uid(),ts,rid:r.id,menge:q,typ:"um",lager:n,pair,note});
+  save();render();if(back)rsheet(r.id);else closeSheet();toast(`${fq(q,r.einheit)} nach ${lagName(n)} umgebucht`)}
+function lagerCard(){return `<div class="card"><div class="tname">Lager</div><p class="hint" style="margin:2px 0 6px">Orte für Flaschen-Material und volle Flaschen, z. B. Brauerei und Abfüller.</p>
+  ${S.lager.map(l=>`<div class="rz" style="grid-template-columns:1fr 40px"><input type="text" value="${esc(l.name)}" onchange="lagRen('${l.id}',this.value)" aria-label="Lagername">${l.id!==HOME()?`<button class="x" aria-label="Lager löschen" onclick="lagDel(this,'${l.id}')">×</button>`:"<span></span>"}</div>`).join("")}
+  <button class="btn ghost sm wide" style="margin-top:8px" onclick="lagAdd()">+ Lager</button>
+  ${multiL()?`<div class="row2">${lagSel("ld2",flL(),"Standard für Flaschen-Abfüllung",`onchange="setSet('lagerFl',this.value)"`)}<div></div></div>`:""}<p class="hint">Das erste Lager ist die Brauerei. Rohstoffe, Fasskappen, Reinigungsmittel und Fass-Leergut liegen immer dort. Lager gibt es nur für Flaschen-Material (Kronenkorken, Etiketten, Leerflaschen) und volle Flaschen.</p></div>`}
+function lagAdd(){S.lager.push({id:uid(),name:"Lager "+(S.lager.length+1)});save();render();toast("Lager angelegt – Name antippen zum Ändern")}
+function lagRen(id,v){const l=S.lager.find(x=>x.id===id);if(l&&v.trim()){l.name=v.trim();save();render()}}
+function lagDel(b,id){const fs=fstock(),used=S.rohstoffe.some(r=>Math.abs(rbest(r.id,id))>1e-9)||Object.keys(fs).some(k=>k.split("|")[2]===id&&fs[k]!==0);if(used)return toast("Im Lager liegt noch Bestand – erst umbuchen");if(!ok2(b,"?"))return;
+  S.lager=S.lager.filter(l=>l.id!==id);[S.rbew,S.log,S.abgaenge,S.fzaehl].forEach(A=>A.forEach(m=>{if(m.lager===id)m.lager=HOME()}));S.fum=S.fum.filter(m=>m.von!==id&&m.nach!==id);save();render()}
+
+/* ---------- Material & Flaschen: Grundlagen ---------- */
+const MKAT=["Reinigung & Desinfektion","Fasskappen","Kronenkorken","Etiketten","Leergut Flaschen","Sonstiges"];
+const ETYP=["Hals","Bauch","Rücken","Sonstiges"];
+const KAPF=[["#C62828","Rot"],["#2E7D32","Grün"],["#1565C0","Blau"],["#F9A825","Gelb"],["#EF6C00","Orange"],["#6D4C41","Braun"],["#212121","Schwarz"],["#ECEFF1","Weiß"],["#9E9E9E","Silber"],["#6A1B9A","Lila"]];
+const isMat=r=>r.art==="mat";
+const flT=id=>S.flTypen.find(x=>x.id===id);
+const flName=fl=>{const t=flT(fl.typ);return t?t.name:dec(fl.l)+" l"};
+function pkf(n,t){const ka=t&&t.kasten||0,pa=t&&t.pal&&ka?t.pal*ka:0,P=pa&&n>0?Math.floor(n/pa):0,r1=n-P*pa,K=ka&&r1>0?Math.floor(r1/ka):0;return{P,K,F:r1-K*ka}}
+function kst(n,t,lang){if(!t||!t.kasten||n<0)return f(n,0)+" Fl.";const {P,K,F}=pkf(n,t),w=lang?[[P,"Palette","Paletten"],[K,"Kasten","Kästen"],[F,"Flasche","Flaschen"]]:[[P,"Pal.","Pal."],[K,"Kä.","Kä."],[F,"Fl.","Fl."]];
+  const out=w.filter(([v])=>v).map(([v,a,b])=>`${v} ${v===1?a:b}`);return out.length?out.join(" + "):"0 "+w[2][2]}
+const rsheet=id=>{const r=S.rohstoffe.find(x=>x.id===id);return r&&isMat(r)?matSheet(id):rohSheet(id)};
+function priceForFl(n,typ){const so=sortBy(n),o=(so&&S.fin.sorten[so.id])||{},t=flT(typ);return o["f_"+typ]||(t&&t.p)||0}
+function matNeeds(e){
+  const so=sortBy(sk(e.sorte)),out=[],add=(rid,q,why)=>{if(rid&&q>0&&S.rohstoffe.some(r=>r.id===rid))out.push({rid,q,why})};
+  const nk=(e.k30||0)+(e.k10||0);
+  if(nk&&so&&so.kappe)add(so.kappe,nk,"Fasskappen");
+  if(e.fl&&e.fl.n>0){const n=e.fl.n,t=flT(e.fl.typ),kks=S.rohstoffe.filter(r=>isMat(r)&&r.kat==="Kronenkorken");
+    add((so&&so.kk)||(kks.length===1?kks[0].id:""),n,"Kronenkorken");
+    S.rohstoffe.filter(r=>isMat(r)&&r.kat==="Etiketten"&&so&&r.sorte===so.id&&(!r.fltyp||r.fltyp===e.fl.typ)).forEach(r=>add(r.id,n*(r.jeFl||1),"Etikett"));
+    if(t&&t.mat)add(t.mat,n,"Leerflaschen");if(t&&t.kmat&&t.kasten)add(t.kmat,Math.floor(n/t.kasten),"Leerkästen")}
+  return out}
+function bookMat(e){matNeeds(e).forEach(x=>S.rbew.push({id:uid(),ts:e.ts,rid:x.rid,menge:-x.q,lager:lagerable(S.rohstoffe.find(r=>r.id===x.rid))?(e.lager||HOME()):HOME(),typ:"auto",note:`Abfüllung ${sk(e.sorte)} · ${desc(e)}`,log:e.id}))}
+function unbookMat(id){S.rbew=S.rbew.filter(m=>m.log!==id)}
+function matCheck(e){const so=sortBy(sk(e.sorte)),ns=matNeeds(e);let h=ns.map(x=>{const r=S.rohstoffe.find(y=>y.id===x.rid),lg=lagerable(r)?(e.lager||HOME()):HOME(),b=rbest(x.rid,lg);return `<div class="${b<x.q?"low":"hint"}">${esc(r.name)}: ${fq(x.q,r.einheit)} <span class="hint">· ${multiL()?esc(lagName(lg)):"Lager"} ${fq(b,r.einheit)}</span></div>`}).join("");
+  if((e.k30||e.k10)&&!(so&&so.kappe))h+=`<div class="hint">Keine Fasskappe für ${esc(sk(e.sorte))} festgelegt (Sudhaus → Sorten).</div>`;
+  return h?`<div style="margin-top:6px"><div class="hint" style="font-weight:600">Material wird abgebucht:</div>${h}</div>`:""}
+function chemBook(field,mult,note){S.rohstoffe.forEach(r=>{if(isMat(r)&&r[field]>0&&mult>0)S.rbew.push({id:uid(),ts:Date.now(),rid:r.id,menge:-Math.round(r[field]*mult*1000)/1000,lager:defL(),typ:"auto",note})})}
+
+/* ---------- Sudhaus: Material ---------- */
+function matView(){
+  const ms=S.rohstoffe.filter(isMat);
+  let h=`<div class="bar"><button class="btn sm" onclick="matSheet()">Material anlegen</button>${ms.length?`<button class="btn sm ghost" onclick="rbewSheet(null,'zu','mat')">Wareneingang</button>`:""}${ms.length&&multiL()?`<button class="btn sm ghost" onclick="umSheet()">Umbuchen</button>`:""}</div>`;
+  if(!ms.length)return h+empty(`Noch kein Verbrauchsmaterial. Lege Reinigungs- und Desinfektionsmittel, Fasskappen, Kronenkorken, Etiketten und Leerflaschen an. Beim Abfüllen, Reinigen und Fasswaschen wird automatisch abgebucht.<br><br><button class="btn" onclick="matStarter()">Grundausstattung anlegen</button>`);
+  let wert=0;const MF=(S.set.matF||[]).filter(k=>ms.some(r=>r.kat===k));
+  h+=`<div class="chips" style="margin-bottom:4px"><button class="chip sm ${MF.length?"":"on"}" style="flex:none" onclick="S.set.matF=[];save();render()">Alle</button>${MKAT.filter(k=>ms.some(r=>r.kat===k)).map(k=>`<button class="chip sm ${MF.includes(k)?"on":""}" style="flex:none" onclick="matF('${k}')">${({"Reinigung & Desinfektion":"Reinigung","Leergut Flaschen":"Leergut"})[k]||k} <span class="hint">${ms.filter(r=>r.kat===k).length}</span></button>`).join("")}</div><p class="hint" style="margin:0 2px 4px">${MF.length?"Gefiltert – Kategorie erneut antippen zum Abwählen.":"Kategorien antippen, um nur diese zu zeigen (mehrere möglich)."}</p>`;
+  MKAT.forEach(k=>{let rs=ms.filter(r=>r.kat===k);if(!rs.length||(MF.length&&!MF.includes(k)))return;
+    rs.sort((a,b)=>k==="Etiketten"?(sortName(a.sorte).localeCompare(sortName(b.sorte),"de")||ETYP.indexOf(a.etyp)-ETYP.indexOf(b.etyp)):a.name.localeCompare(b.name,"de"));
+    h+=`<div class="sec">${k}</div><div class="card" style="padding:2px 14px">`+rs.map(r=>{const b=rbest(r.id),low=(r.min>0&&b<r.min)||b<0;if(r.preis&&b>0)wert+=b*r.preis;
+      return `<button class="lrow" onclick="matSheet('${r.id}')"><span>${r.farbe?`<i class="cdot" style="background:${r.farbe};box-shadow:0 0 0 1px var(--line)"></i>`:""}<b>${esc(r.name)}</b>${matSub(r)?`<div class="hint">${matSub(r)}</div>`:""}${multiL()?`<div class="hint">${lagSplit(r)}</div>`:""}</span><span class="${low?"low":""}" style="flex:none;text-align:right">${fq(b,r.einheit)}${r.min?`<div class="hint">min. ${f(r.min,2)}</div>`:""}</span></button>`}).join("")+`</div>`});
+  const lo=ms.filter(r=>r.min>0&&rbest(r.id)<r.min);
+  if(lo.length)h+=`<button class="btn wide" onclick="copyMatBest()">Bestellliste kopieren (${lo.length} unter Mindestbestand)</button>`;
+  if(wert)h+=`<p class="hint">Materialwert ca. ${eur(wert)} (nur mit Preis)</p>`;
+  return h}
+const sortName=id=>{const s=S.sorten.find(x=>x.id===id);return s?s.name:"zz"};
+function matSub(r){const p=[];
+  if(r.kat==="Fasskappen"){const u=S.sorten.filter(s=>s.kappe===r.id).map(s=>s.name);p.push(u.length?"für "+u.map(esc).join(", "):"keiner Sorte zugeordnet")}
+  if(r.kat==="Kronenkorken"){const u=S.sorten.filter(s=>s.kk===r.id).map(s=>s.name);if(u.length)p.push("für "+u.map(esc).join(", "))}
+  if(r.kat==="Etiketten"){const s=S.sorten.find(x=>x.id===r.sorte);p.push((s?esc(s.name):"ohne Sorte")+(r.etyp?" · "+r.etyp:"")+(r.fltyp&&flT(r.fltyp)?" · "+esc(flT(r.fltyp).name):""))}
+  if(r.jeTank)p.push(`${f(r.jeTank,3)} ${r.einheit} je Tankreinigung`);
+  if(r.jeFass)p.push(`${f(r.jeFass,3)} ${r.einheit} je Fasswäsche`);
+  if(r.kat==="Leergut Flaschen"){const t=S.flTypen.find(x=>x.mat===r.id),k=S.flTypen.find(x=>x.kmat===r.id);p.push(t?"Flaschen für "+esc(t.name):k?"Kästen für "+esc(k.name):"keinem Flaschentyp zugeordnet")}
+  if(r.note)p.push(esc(r.note));return p.join(" · ")}
+function matSheet(id,kat){
+  const r=S.rohstoffe.find(x=>x.id===id)||{id:null,art:"mat",name:"",kat:kat||MKAT[0],einheit:"Stk",min:"",preis:"",note:"",farbe:"",sorte:"",etyp:"Bauch",fltyp:"",jeFl:1,jeTank:"",jeFass:""};
+  if(!id&&r.kat==="Reinigung & Desinfektion")r.einheit="l";
+  window._mk=r.kat;window._mf=r.farbe;
+  const mv=id?S.rbew.filter(m=>m.rid===id).sort((a,b)=>b.ts-a.ts).slice(0,15):[],T={sud:"Sud",inv:"Inventur",zu:"Zugang",ab:"Verbrauch",auto:"Automatisch",rueck:"Rückgabe",start:"Anfang",um:"Umbuchung"};
+  const so=S.sorten.slice().sort(byName),show=k=>`style="${k.split("|").includes(r.kat)?"":"display:none"}"`;
+  sheet(`<h2>${r.id?esc(r.name):"Neues Material"}</h2>
+  ${r.id?`<div class="sum"><div class="num">${fq(rbest(r.id),r.einheit)} <small>auf Lager${multiL()?" (gesamt)":""}</small></div></div>${lagBox(r)}<div class="row2" style="margin-top:10px"><button class="btn" onclick="rbewSheet('${r.id}','zu')">Zugang</button><button class="btn ghost" onclick="rbewSheet('${r.id}','ab')">Verbrauch</button></div><button class="btn ghost wide" style="margin-top:10px" onclick="rbewSheet('${r.id}','inv')">Ist-Bestand korrigieren</button><div class="sec">Stammdaten</div>`:""}
+  <label for="mk">Art</label><select id="mk" onchange="matKat(this.value)">${MKAT.map(k=>`<option ${k===r.kat?"selected":""}>${k}</option>`).join("")}</select>
+  <label for="mn">Bezeichnung</label><input type="text" id="mn" value="${esc(r.name)}" placeholder="z. B. Fasskappe rot">
+  <div class="row2"><div><label for="me">Einheit</label><select id="me">${EINH.map(k=>`<option ${k===r.einheit?"selected":""}>${k}</option>`).join("")}</select></div>${ufield("mm","Mindestbestand",r.min||"","")}</div>
+  <div class="row2">${ufield("mp","Preis je Einheit"+NB,r.preis||"","€")}${r.id?"<div></div>":ufield("ma","Anfangsbestand","","")}</div>
+  <div class="mx" data-k="Fasskappen|Kronenkorken" ${show("Fasskappen|Kronenkorken")}><label>Farbe</label><div class="sw" id="msw">${KAPF.map(c=>`<button type="button" aria-label="${c[1]}" class="${c[0]===r.farbe?"on":""}" style="background:${c[0]};box-shadow:0 0 0 1px var(--line)" onclick="window._mf='${c[0]}';document.querySelectorAll('#msw button').forEach(x=>x.classList.toggle('on',x===this));if(!$('#mn').value)$('#mn').value=(window._mk==='Kronenkorken'?'Kronenkorken ':'Fasskappe ')+'${c[1].toLowerCase()}'"></button>`).join("")}</div><p class="hint" style="margin:4px 0 0">Erneut wählen, um die Farbe zu ändern.</p></div>
+  <div class="mx" data-k="Fasskappen" ${show("Fasskappen")}>
+   <label>Für diese Sorten verwenden</label>${so.length?so.map(s=>`<label class="chk" style="margin-top:6px"><input type="checkbox" class="msk" value="${s.id}" ${r.id&&s.kappe===r.id?"checked":""}> ${esc(s.name)}${s.kappe&&s.kappe!==r.id?` <span class="hint">(bisher ${esc((S.rohstoffe.find(x=>x.id===s.kappe)||{}).name||"")})</span>`:""}</label>`).join(""):`<p class="hint">Noch keine Sorten.</p>`}</div>
+  <div class="mx" data-k="Kronenkorken" ${show("Kronenkorken")}><label>Für diese Sorten verwenden</label><p class="hint" style="margin:0">Gibt es nur eine Sorte Kronenkorken, wird sie automatisch für alle verwendet.</p>${so.map(s=>`<label class="chk" style="margin-top:6px"><input type="checkbox" class="mkk" value="${s.id}" ${r.id&&s.kk===r.id?"checked":""}> ${esc(s.name)}</label>`).join("")}</div>
+  <div class="mx" data-k="Etiketten" ${show("Etiketten")}><div class="row2"><div><label for="ms">Sorte</label><select id="ms"><option value="">–</option>${so.map(s=>`<option value="${s.id}" ${s.id===r.sorte?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><div><label for="mt">Etikett</label><select id="mt">${ETYP.map(k=>`<option ${k===r.etyp?"selected":""}>${k}</option>`).join("")}</select></div></div>
+   <div class="row2"><div><label for="mft">Flaschentyp</label><select id="mft"><option value="">alle</option>${S.flTypen.map(t=>`<option value="${t.id}" ${t.id===r.fltyp?"selected":""}>${esc(t.name)}</option>`).join("")}</select></div>${ifield("mjf","Stück je Flasche",r.jeFl||1)}</div></div>
+  <div class="mx" data-k="Reinigung & Desinfektion" ${show("Reinigung & Desinfektion")}><p class="hint" style="margin:8px 0 0">Optional: wird automatisch abgebucht, wenn ein Tank als gereinigt markiert oder Leergut als gewaschen gebucht wird.</p><div class="row2">${ufield("mjt","Je Tankreinigung",r.jeTank||"","")}${ufield("mjk","Je gewaschenem Fass",r.jeFass||"","")}</div></div>
+  <div class="mx" data-k="Leergut Flaschen" ${show("Leergut Flaschen")}><div class="row2"><div><label for="mlt">Flaschentyp</label><select id="mlt"><option value="">–</option>${S.flTypen.map(t=>`<option value="${t.id}" ${r.id&&(t.mat===r.id||t.kmat===r.id)?"selected":""}>${esc(t.name)}</option>`).join("")}</select></div><div><label for="mlr">Was</label><select id="mlr"><option value="f">Leerflaschen</option><option value="k" ${r.id&&S.flTypen.some(t=>t.kmat===r.id)?"selected":""}>Leere Kästen</option></select></div></div><p class="hint" style="margin:4px 0 0">Werden beim Flaschen-Abfüllen abgebucht und bei Rückgaben zugebucht. Bequemer zu buchen unter Flaschen → Leergut.</p></div>
+  <label for="mno">Lieferant / Notiz</label><input type="text" id="mno" value="${esc(r.note)}">
+  ${btns("closeSheet()","Speichern",`saveMat(${r.id?`'${r.id}'`:"null"})`)}
+  ${mv.length?`<div class="sec">Bewegungen</div>${mv.map(m=>`<div class="lrow" style="cursor:default"><span><b class="${m.menge<0?"":"good"}">${m.menge>0?"+":""}${fq(m.menge,r.einheit)}</b> <span class="hint">${T[m.typ]||""}${multiL()?" · "+esc(lagName(m.lager)):""}</span>${m.note?`<div class="hint">${esc(m.note)}</div>`:""}</span><span style="display:flex;align-items:center;gap:4px"><span class="hint">${dshort(m.ts)}</span>${m.log?"":`<button class="x" aria-label="Bewegung löschen" onclick="if(ok2(this,'?'))delRbew('${m.id}','${r.id}')">×</button>`}</span></div>`).join("")}`:""}
+  ${r.id?`<button class="btn danger wide" style="margin-top:12px" onclick="if(ok2(this,'Wirklich löschen? Nochmal tippen'))delMat('${r.id}')">Material löschen</button>`:""}`)}
+function matF(k){const a=(S.set.matF||[]).slice(),i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);S.set.matF=a;save();render()}
+function matKat(k){window._mk=k;document.querySelectorAll(".mx").forEach(x=>x.style.display=x.dataset.k.split("|").includes(k)?"":"none");if(k==="Reinigung & Desinfektion")$("#me").value="l";else if(["Fasskappen","Kronenkorken","Etiketten","Leergut Flaschen"].includes(k))$("#me").value="Stk"}
+function saveMat(id){
+  const name=$("#mn").value.trim(),kat=$("#mk").value;if(!name)return toast("Bitte eine Bezeichnung eingeben");
+  if(S.rohstoffe.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase()))return toast("Diesen Namen gibt es schon");
+  const o={art:"mat",name,kat,einheit:$("#me").value,min:num($("#mm").value),preis:num($("#mp").value),note:$("#mno").value.trim(),farbe:"",sorte:"",etyp:"",fltyp:"",jeFl:1,jeTank:0,jeFass:0};
+  if(kat==="Fasskappen"||kat==="Kronenkorken")o.farbe=window._mf||"";
+  if(kat==="Etiketten"){o.sorte=$("#ms").value;o.etyp=$("#mt").value;o.fltyp=$("#mft").value;o.jeFl=int($("#mjf").value)||1}
+  if(kat==="Reinigung & Desinfektion"){o.jeTank=num($("#mjt").value);o.jeFass=num($("#mjk").value)}
+  let r=S.rohstoffe.find(x=>x.id===id);
+  if(r)Object.assign(r,o);else{r={id:uid(),...o};S.rohstoffe.push(r);const a=num($("#ma").value);if(a)S.rbew.push({id:uid(),ts:Date.now(),rid:r.id,menge:a,lager:defL(),typ:"start",note:"Anfangsbestand"})}
+  if(kat==="Fasskappen")document.querySelectorAll(".msk").forEach(c=>{const s=S.sorten.find(x=>x.id===c.value);if(c.checked)s.kappe=r.id;else if(s.kappe===r.id)s.kappe=""});
+  if(kat==="Kronenkorken")document.querySelectorAll(".mkk").forEach(c=>{const s=S.sorten.find(x=>x.id===c.value);if(c.checked)s.kk=r.id;else if(s.kk===r.id)s.kk=""});
+  if(!lagerable(r))S.rbew.forEach(m=>{if(m.rid===r.id)m.lager=HOME()});
+  if(kat==="Leergut Flaschen"){const tid=$("#mlt").value,f=$("#mlr").value==="k"?"kmat":"mat";S.flTypen.forEach(t=>{if(t.mat===r.id)t.mat="";if(t.kmat===r.id)t.kmat="";if(t.id===tid)t[f]=r.id})}
+  save();render();matSheet(r.id);toast("Gespeichert")}
+function delMat(id){S.sorten.forEach(s=>{if(s.kappe===id)s.kappe="";if(s.kk===id)s.kk=""});S.flTypen.forEach(t=>{if(t.mat===id)t.mat="";if(t.kmat===id)t.kmat=""});delRoh(id)}
+function mkMat(o){const r={id:uid(),art:"mat",min:0,preis:0,note:"",farbe:"",sorte:"",etyp:"",fltyp:"",jeFl:1,jeTank:0,jeFass:0,...o};S.rohstoffe.push(r);return r}
+function matStarter(){
+  const has=n=>S.rohstoffe.some(x=>x.name.toLowerCase()===n.toLowerCase());
+  [["Reiniger alkalisch (Lauge)","l"],["Säurereiniger","l"],["Desinfektionsmittel","l"]].forEach(([n,e])=>{if(!has(n))mkMat({name:n,kat:"Reinigung & Desinfektion",einheit:e})});
+  if(!has("Kronenkorken"))mkMat({name:"Kronenkorken",kat:"Kronenkorken",einheit:"Stk"});
+  S.flTypen.forEach(t=>ensureLg(t));
+  save();render();toast("Grundausstattung angelegt – Bestände über „Zugang“ eintragen")}
+function etikettenFor(sid){const s=S.sorten.find(x=>x.id===sid);if(!s)return;let n=0;
+  ["Hals","Bauch","Rücken"].forEach(t=>{const nm=`Etikett ${s.name} ${t}`;if(!S.rohstoffe.some(r=>r.name.toLowerCase()===nm.toLowerCase())){mkMat({name:nm,kat:"Etiketten",einheit:"Stk",sorte:sid,etyp:t});n++}});
+  save();editSorte(sid);toast(n?`${n} Etiketten angelegt`:"Etiketten gibt es schon")}
+function copyMatBest(){const lo=S.rohstoffe.filter(r=>isMat(r)&&r.min>0&&rbest(r.id)<r.min);
+  copyText("Bestellung Material "+dstr(Date.now())+"\n"+lo.map(r=>`${r.name}: ${fq(Math.max(0,r.min*2-rbest(r.id)),r.einheit)} (Bestand ${fq(rbest(r.id),r.einheit)}, min. ${f(r.min,2)})${r.note?" – "+r.note:""}`).join("\n"),"Bestellliste")}
+
+/* ---------- Flaschen ---------- */
+let FF={typ:null,ks:0,n:0,loss:"",note:"",date:"",mhd:""};
+const LKAT=["Kronenkorken","Etiketten","Leergut Flaschen"];
+const lagerable=r=>!!r&&isMat(r)&&LKAT.includes(r.kat);
+const lgOf=x=>x.lager&&S.lager.some(l=>l.id===x.lager)?x.lager:HOME();
+function fstock(){const o={};
+  S.lager.forEach(l=>{const z=S.fzaehl.find(x=>lgOf(x)===l.id),b=z?z.ts:0,K=(s,t)=>s+"|"+t+"|"+l.id;
+    if(z)Object.entries(z.items).forEach(([k,n])=>o[k+"|"+l.id]=n);
+    S.log.forEach(e=>{if(e.fl&&lgOf(e)===l.id&&e.ts>b){const k=K(sk(e.sorte),e.fl.typ);o[k]=(o[k]||0)+e.fl.n}});
+    S.abgaenge.forEach(a=>{if(a.fl&&lgOf(a)===l.id&&a.ts>b){const k=K(sk(a.sorte),a.fl.typ);o[k]=(o[k]||0)-a.fl.n}});
+    S.fum.forEach(m=>{if(m.ts<=b)return;if(m.nach===l.id){const k=K(m.sorte,m.typ);o[k]=(o[k]||0)+m.n}if(m.von===l.id){const k=K(m.sorte,m.typ);o[k]=(o[k]||0)-m.n}})});
+  return o}
+const fAt=(st,s,t,l)=>Object.entries(st).reduce((a,[k,n])=>{const [x,y,z]=k.split("|");return a+((x===s&&y===t&&(!l||z===l))?n:0)},0);
+function fInvDue(){const z=S.fzaehl[0];return S.log.some(e=>e.fl)&&!(z&&z.ts>=mondayStart())}
+let FL=null;
+function flBestandView(){
+  const st=fstock(),ks=Object.keys(st).filter(k=>st[k]!==0);
+  let h=banner(1)+`<div class="row2" style="margin-bottom:10px"><button class="btn" onclick="flZaehlen()">Bestand zählen</button><button class="btn ghost" onclick="flAbgSheet()">Abgang eintragen</button></div><div class="bar">${multiL()?`<button class="btn ghost sm" onclick="fumSheet()">Volle Flaschen umbuchen</button>`:"<span></span>"}<button class="btn ghost sm" onclick="flTypList()">Flaschentypen</button></div>`;
+  if(!S.flTypen.length)return h+flTabs();
+  if(!ks.length)return h+empty(`Noch keine vollen Flaschen erfasst.<br><br><button class="btn" onclick="flZaehlen()">Anfangsbestand eintragen</button><br><br>Danach steigt der Bestand mit jeder Flaschen-Abfüllung.`);
+  const tt={};ks.forEach(k=>{const t=k.split("|")[1];tt[t]=(tt[t]||0)+st[k]});
+  h+=`<div class="card"><div class="hint">Ist-Bestand gesamt${multiL()?" (alle Lager)":""}</div><div class="tot">${Object.entries(tt).map(([t,n])=>`<div>${f(n,0)}<small>Fl. ${esc(flT(t)?flT(t).name:"?")}<br>${kst(n,flT(t),1)}</small></div>`).join("")}<div>${hl(Object.entries(tt).reduce((a,[t,n])=>a+n*(flT(t)?flT(t).l:0),0))}<small>hl</small></div></div></div>`;
+  S.lager.forEach(l=>{const lk=ks.filter(k=>k.split("|")[2]===l.id);if(!lk.length&&multiL())return h+=`<div class="sec">${esc(l.name)}</div><p class="hint">Keine vollen Flaschen.</p>`;if(!lk.length)return;
+    const z=S.fzaehl.find(x=>lgOf(x)===l.id);
+    if(multiL())h+=`<div class="sec">${esc(l.name)}</div>`;
+    h+=`<p class="hint" style="margin:0 2px 8px">${z?`Letzte Zählung: ${dstr(z.ts)}`:"Noch nie gezählt"}</p>`;
+    const by={};lk.forEach(k=>{const [s,t]=k.split("|");(by[s]=by[s]||[]).push([t,st[k]])});
+    Object.keys(by).sort((a,b)=>a.localeCompare(b,"de")).forEach(s=>{const so=sortBy(s);
+      h+=`<div class="card"><div class="tname"><i class="cdot" style="background:${so?so.color:"#999"}"></i>${esc(s)}</div>${by[s].map(([t,n])=>{const ty=flT(t);return `<div class="lrow" style="cursor:default"><span>${esc(ty?ty.name:"?")}</span><span class="${n<0?"low":""}" style="text-align:right"><b>${kst(n,ty,1)}</b><div class="hint">${f(n,0)} Flaschen · ${hl(n*(ty?ty.l:0))} hl</div></span></div>`}).join("")}</div>`})});
+  const um=S.fum.slice().sort((a,b)=>b.ts-a.ts).slice(0,15);
+  if(um.length)h+=`<div class="sec">Umbuchungen volle Flaschen</div><div class="card" style="padding:2px 14px">${um.map(m=>{const ty=flT(m.typ);return `<div class="lrow" style="cursor:default"><span><b>${f(m.n,0)} Fl.</b> ${esc(m.sorte)} ${esc(ty?ty.name:"")}<div class="hint">${esc(lagName(m.von))} → ${esc(lagName(m.nach))}${m.note?" · "+esc(m.note):""}</div></span><span style="display:flex;align-items:center;gap:4px"><span class="hint">${dshort(m.ts)}</span><button class="x" aria-label="Umbuchung löschen" onclick="if(ok2(this,'?')){S.fum=S.fum.filter(x=>x.id!=='${m.id}');save();render()}">×</button></span></div>`}).join("")}</div>`;
+  if(S.fzaehl.length){h+=`<div class="sec">Zählungen</div>`;S.fzaehl.slice(0,8).forEach(zz=>{const dif=Object.entries(zz.diff||{}).filter(([k,v])=>v);h+=`<div class="card" style="margin-bottom:8px"><b>${dstr(zz.ts)}</b> <span class="hint">${tstr(zz.ts)}${multiL()?" · "+esc(lagName(lgOf(zz))):""}</span><div class="${dif.length?"low":"hint"}">${dif.length?"Differenz:<br>"+dif.map(([k,v])=>{const [s,t]=k.split("|");return `${esc(s)} ${esc(flT(t)?flT(t).name:"")}: ${v>0?"+":""}${v} Fl.`}).join("<br>"):"Keine Differenz"}</div></div>`})}
+  return h}
+function flZaehlen(lg){lg=lg||FL||HOME();FL=lg;const st=fstock();
+  let ks=[...new Set(Object.keys(st).filter(k=>k.split("|")[2]===lg&&st[k]!==0).map(k=>k.split("|").slice(0,2).join("|")))];
+  ks.sort((a,b)=>a.localeCompare(b,"de"));const rest=[];
+  S.sorten.slice().sort(byName).forEach(s=>S.flTypen.forEach(t=>{const k=s.name+"|"+t.id;if(!ks.includes(k))rest.push(k)}));
+  if(!ks.length&&!rest.length)return toast(S.flTypen.length?"Lege zuerst Sorten an (Sudhaus → Sorten)":"Lege zuerst einen Flaschentyp an");
+  window._fzk=ks.concat(rest);const nks=ks.length;ks=window._fzk;
+  sheet(`<h2>Volle Flaschen zählen</h2>${multiL()?lagSel("fzl",lg,"Lager",'onchange="flZaehlen(this.value)"'):""}<p class="hint">Zähle in Paletten, Kästen und Einzelflaschen – beliebig gemischt. Vorgabe ist der rechnerische Bestand. Hier trägst du auch den Anfangsbestand ein.</p>`+(ks.length?ks.map((k,i)=>{const [s,t]=k.split("|"),ty=flT(t),c=st[k+"|"+lg]||0,q=pkf(Math.max(0,c),ty);return `<div class="card" style="margin-bottom:10px"><div class="tname">${esc(s)} · ${esc(ty?ty.name:"")}</div><div class="hint">rechnerisch: ${kst(c,ty,1)} (${f(c,0)} Fl.)</div><div class="row2" style="grid-template-columns:1fr 1fr 1fr">${ifield("zp_"+i,`Paletten${ty&&ty.pal?` à ${ty.pal}`:""}`,q.P)}${ifield("zk_"+i,`Kästen à ${ty?ty.kasten:0}`,q.K)}${ifield("zf_"+i,"Flaschen",q.F)}</div><div class="hint" id="zs_${i}"></div></div>`.replace(/^/,i===nks&&nks?`<div class="sec">Weitere Sorten (bisher kein Bestand)</div>`:"")}).join(""):"")+btns("closeSheet()","Zählung speichern","flZSave()"));
+  window._fzk.forEach((k,i)=>{const u=()=>{const ty=flT(k.split("|")[1]),n=flZn(i,ty);$("#zs_"+i).textContent=`= ${f(n,0)} Flaschen · ${kst(n,ty,1)}`};["zp_","zk_","zf_"].forEach(p=>$("#"+p+i).oninput=u);u()})}
+function flZn(i,ty){const ka=ty?ty.kasten:0;return int($("#zp_"+i).value)*(ty&&ty.pal?ty.pal:0)*ka+int($("#zk_"+i).value)*ka+int($("#zf_"+i).value)}
+function flZSave(){const lg=FL||HOME(),st=fstock(),items={},diff={};
+  window._fzk.forEach((k,i)=>{const ty=flT(k.split("|")[1]),n=flZn(i,ty);items[k]=n;diff[k]=n-(st[k+"|"+lg]||0)});
+  S.fzaehl.unshift({id:uid(),ts:Date.now(),lager:lg,items,diff});save();closeSheet();render();toast("Zählung gespeichert")}
+function fumSheet(){if(!multiL())return;const st=fstock(),src=Object.keys(st).filter(k=>st[k]>0).sort((a,b)=>st[b]-st[a])[0];
+  const [s0,t0,l0]=src?src.split("|"):[S.sorten[0]?S.sorten[0].name:"",S.flTypen[0].id,HOME()],to=S.lager.find(l=>l.id!==l0).id;
+  const ss=[...new Set(Object.keys(st).map(k=>k.split("|")[0]).concat(S.sorten.map(x=>x.name)))].sort((a,b)=>a.localeCompare(b,"de"));
+  sheet(`<h2>Volle Flaschen umbuchen</h2><p class="hint" style="margin-top:0">z. B. vom Abfüller in die Brauerei.</p>
+  <div class="row2"><div><label for="fus">Sorte</label><select id="fus" onchange="fuUpd()">${ss.map(x=>`<option value="${esc(x)}" ${x===s0?"selected":""}>${esc(x)}</option>`).join("")}</select></div><div><label for="fut">Flaschentyp</label><select id="fut" onchange="fuUpd()">${S.flTypen.map(t=>`<option value="${t.id}" ${t.id===t0?"selected":""}>${esc(t.name)}</option>`).join("")}</select></div></div>
+  <div class="row2">${lagSel("fuv",l0,"Von",'onchange="fuUpd()"')}${lagSel("fun",to,"Nach")}</div><div class="hint" id="fui" style="margin-top:6px"></div>
+  <div class="row2">${ifield("fuk","Kästen","")}${ifield("fuf","Einzelflaschen","")}</div>
+  <div class="row2"><div><label for="fud">Datum</label><input type="date" id="fud" value="${isoDay(Date.now())}" max="${isoDay(Date.now())}"></div><div><label for="fuo">Notiz</label><input type="text" id="fuo"></div></div>
+  ${btns("closeSheet()","Umbuchen","fuSave()")}`);fuUpd()}
+function fuUpd(){const st=fstock(),ty=flT($("#fut").value),n=fAt(st,$("#fus").value,$("#fut").value,$("#fuv").value);$("#fui").textContent=`Bestand ${lagName($("#fuv").value)}: ${f(n,0)} Fl. (${kst(n,ty)})`}
+function fuSave(){const ty=flT($("#fut").value),n=int($("#fuk").value)*(ty.kasten||0)+int($("#fuf").value),v=$("#fuv").value,w=$("#fun").value,d=$("#fud").value;
+  if(v===w)return toast("Von und Nach müssen verschieden sein");if(n<=0)return toast("Bitte eine Anzahl eingeben");if(!d)return toast("Bitte ein Datum wählen");
+  S.fum.push({id:uid(),ts:d===isoDay(Date.now())?Date.now():dayTs(d),sorte:$("#fus").value,typ:ty.id,n,von:v,nach:w,note:$("#fuo").value.trim()});
+  save();closeSheet();render();toast(`${n} Flaschen nach ${lagName(w)} umgebucht`)}
+function flTabs(){return S.flTypen.length?"":empty(`Noch kein Flaschentyp angelegt.<br><br><button class="btn" onclick="flTypSheet()">Flaschentyp anlegen</button>`)}
+function flFillView(){
+  if(!S.tanks.length)return empty(`Zuerst einen Tank anlegen.<br><br><button class="btn" onclick="go('keller/tanks')">Zu den Tanks</button>`);
+  if(!S.flTypen.length)return flTabs();
+  const t=curTank();if(!flT(FF.typ))FF.typ=S.flTypen[0].id;const ty=flT(FF.typ);
+  let h=`<div class="chips">${S.tanks.map(x=>`<button class="chip ${x.id===t.id?"on":""}" onclick="F.tank='${x.id}';render()"><b>${esc(x.name)}</b>${esc(x.sorte)||"–"} · ${hl(x.vol)} hl${x.phase==="bereit"?` <span class="good">✓</span>`:""}</button>`).join("")}</div>`;
+  h+=`<div class="chips">${S.flTypen.map(x=>`<button class="chip sm ${x.id===ty.id?"on":""}" onclick="FF.typ='${x.id}';render()">${esc(x.name)}</button>`).join("")}<button class="chip sm" onclick="flTypList()">+</button></div>`;
+  h+=`<div class="card"><div class="step"><span class="l">Kästen à ${ty.kasten}</span><div class="ctl"><button onclick="FF.ks=Math.max(0,FF.ks-1);render()" aria-label="weniger">−</button><input class="cnt" inputmode="numeric" value="${FF.ks}" oninput="FF.ks=int(this.value);flSum()"><button onclick="FF.ks++;render()" aria-label="mehr">+</button></div></div>
+  <div class="step"><span class="l">Flaschen</span><div class="ctl"><button onclick="FF.n=Math.max(0,FF.n-1);render()" aria-label="weniger">−</button><input class="cnt" inputmode="numeric" value="${FF.n}" oninput="FF.n=int(this.value);flSum()"><button onclick="FF.n++;render()" aria-label="mehr">+</button></div></div>
+  <button class="btn ghost sm wide" onclick="flRest()">Tankinhalt auf Kästen verteilen</button>
+  <div class="row2">${ufield("ffl","Verlust",FF.loss,"hl",'placeholder="0,00" oninput="FF.loss=this.value;flSum()"')}<div><label for="ffn">Charge / Notiz</label><input type="text" id="ffn" value="${esc(FF.note)}" oninput="FF.note=this.value"></div></div>
+  <div class="row2"><div><label for="ffd">Abfülldatum</label><input type="date" id="ffd" value="${FF.date||isoDay(Date.now())}" max="${isoDay(Date.now())}" onchange="FF.date=this.value"></div><div><label for="ffm">MHD</label><input type="date" id="ffm" value="${FF.mhd}" onchange="FF.mhd=this.value"></div></div>
+  ${multiL()?`<div class="row2">${lagSel("ffg",FF.lager||flL(),"Abfüllort / Lager",'onchange="FF.lager=this.value;flSum()"')}<div></div></div>`:""}
+  <div class="sum" id="fsum"></div><button class="btn wide" id="goff" onclick="flSubmit()">Flaschen-Abfüllung eintragen</button></div>`;
+  return h}
+const flCount=()=>{const ty=flT(FF.typ);return FF.ks*(ty?ty.kasten:0)+FF.n};
+function flRest(){const t=curTank(),ty=flT(FF.typ);if(!t||!ty)return;const n=Math.floor((t.vol-inL(FF.loss))/ty.l+1e-9);FF.ks=ty.kasten?Math.max(0,Math.floor(n/ty.kasten)):0;FF.n=Math.max(0,n-FF.ks*ty.kasten);render()}
+function flSum(){const t=curTank(),ty=flT(FF.typ),el=$("#fsum");if(!t||!ty||!el)return;
+  const n=flCount(),l=r2(n*ty.l),loss=inL(FF.loss),rest=t.vol-l-loss,bad=rest<-0.001;
+  el.className="sum"+(bad?" bad":"");
+  el.innerHTML=`<div class="num">${f(n,0)} Fl. <small>${kst(n,ty)} · ${hl(l)} hl${loss?` + ${hl(loss)} hl Verlust`:""}</small></div><div class="${bad?"low":"hint"}">${bad?`Zu wenig im Tank: es fehlen ${hl(-rest)} hl`:`Rest im ${esc(t.name)}: ${hl(rest)} hl`}</div>${n?matCheck({sorte:t.sorte,fl:{typ:ty.id,n,l:ty.l},lager:FF.lager||flL()}):""}`;
+  $("#goff").disabled=bad||n<=0}
+function flSubmit(){const t=curTank(),ty=flT(FF.typ),n=flCount(),l=r2(n*ty.l),loss=inL(FF.loss);
+  if(!t||!ty||n<=0||l+loss>t.vol+0.001)return;
+  const dd=FF.date||isoDay(Date.now());if(dd>isoDay(Date.now()))return toast("Datum liegt in der Zukunft");
+  const ts=dd===isoDay(Date.now())?Date.now():dayTs(dd);
+  setVol(t,t.vol-l-loss);
+  const e={id:uid(),ts,tank:t.id,tname:t.name,sorte:t.sorte,plato:t.plato||0,k10:0,k30:0,fl:{typ:ty.id,n,l:ty.l},lager:FF.lager||flL(),mhd:FF.mhd||"",loss,note:FF.note.trim(),l};
+  S.log.push(e);S.log.sort((a,b)=>b.ts-a.ts);bookMat(e);
+  tlog(t,`Abgefüllt: ${n} × ${ty.name} Flaschen = ${hl(l)} hl`);
+  save();toast(`Eingetragen: ${f(n,0)} Flaschen aus ${t.name}`+(t.vol<=0?" – Tank ist jetzt leer":""));
+  Object.assign(FF,{ks:0,n:0,loss:"",note:"",date:""});render()}
+function flAbgView(){
+  const list=S.abgaenge.filter(a=>a.fl&&inMonth(a.ts,M.y,M.m));
+  let h=`<div class="bar"><span></span><button class="btn sm" onclick="flAbgSheet()">Abgang eintragen</button></div>`+monthNav();
+  if(!S.flTypen.length)return h+flTabs();
+  if(!list.length)return h+empty("Keine Flaschen-Abgänge in diesem Monat.");
+  const g={};list.forEach(a=>{const k=a.grund+"|"+a.fl.typ;g[k]=(g[k]||0)+a.fl.n});
+  h+=`<div class="card"><div class="hint">Summe Monat</div>${Object.entries(g).map(([k,n])=>{const [gr,t]=k.split("|"),ty=flT(t);return `<div class="lrow" style="cursor:default"><span>${esc(gr)} <span class="hint">${esc(ty?ty.name:"")}</span></span><span><b>${f(n,0)} Fl.</b> <span class="hint">${kst(n,ty)}</span></span></div>`}).join("")}</div>`;
+  let last="";list.forEach(a=>{const d=dstr(a.ts);if(d!==last){h+=`<div class="day">${d}</div>`;last=d}const ty=flT(a.fl.typ);
+    h+=`<button class="card" style="margin-bottom:8px" onclick="flAbgSheet('${a.id}')"><b>${esc(sk(a.sorte))}</b> · ${esc(a.grund)}<div>${f(a.fl.n,0)} × ${esc(ty?ty.name:"")} <span class="hint">(${kst(a.fl.n,ty)}${multiL()?" · "+esc(lagName(lgOf(a))):""})</span>${a.grund===G_VK?` · <b>${eur(arev(a))}</b>${a.bez===false?` <span class="low">offen</span>`:""}`:""}</div>${a.kunde?`<div class="hint">Kunde: ${esc(a.kunde)}</div>`:""}${a.note?`<div class="hint">${esc(a.note)}</div>`:""}</button>`});
+  return h}
+function flAbgSheet(id){
+  if(!S.flTypen.length)return flTypSheet();
+  const st=fstock(),a=S.abgaenge.find(x=>x.id===id)||{id:null,ts:Date.now(),sorte:"",fl:null,grund:G_VK,kunde:"",note:"",bez:true};
+  let ks=[...new Set(Object.keys(st).map(k=>k.split("|")[0]).concat(S.sorten.map(s=>s.name)))].sort((x,y)=>x.localeCompare(y,"de"));if(a.id&&!ks.includes(sk(a.sorte)))ks.push(sk(a.sorte));if(!ks.length)ks=["Ohne Sorte"];
+  const best=Object.keys(st).filter(k=>st[k]>0)[0],ds=a.id?sk(a.sorte):(best?best.split("|")[0]:ks[0]),dt=a.fl?a.fl.typ:(best?best.split("|")[1]:S.flTypen[0].id),ty=flT(dt),n=a.fl?a.fl.n:0,kk=ty&&ty.kasten?Math.floor(n/ty.kasten):0;
+  const p=a.pr?a.pr.p:priceForFl(ds,dt);
+  sheet(`<h2>${a.id?"Flaschen-Abgang bearbeiten":"Flaschen-Abgang"}</h2>
+  <div class="row2"><div><label for="fas">Sorte</label><select id="fas" onchange="faUpd(1)">${ks.map(k=>`<option value="${esc(k)}" ${k===ds?"selected":""}>${esc(k)}</option>`).join("")}</select></div><div><label for="fat">Flaschentyp</label><select id="fat" onchange="faUpd(1)">${S.flTypen.map(t=>`<option value="${t.id}" ${t.id===dt?"selected":""}>${esc(t.name)}</option>`).join("")}</select></div></div>
+  ${multiL()?lagSel("fal",a.lager||(()=>{const c=S.lager.map(l=>[l.id,fAt(st,ds,dt,l.id)]).sort((x,y)=>y[1]-x[1])[0];return c&&c[1]>0?c[0]:HOME()})(),"Aus Lager",'onchange="faUpd()"'):""}
+  <div class="hint" id="fast"></div>
+  <div class="row2">${ifield("fak","Kästen",kk)}${ifield("faf","Einzelflaschen",n-kk*(ty?ty.kasten:0))}</div>
+  <label for="fag">Grund</label><select id="fag" onchange="$('#fapw').style.display=this.value===G_VK?'':'none'">${GRUENDE.map(g=>`<option ${g===a.grund?"selected":""}>${esc(g)}</option>`).join("")}</select>
+  <div id="fapw" style="${a.grund===G_VK?"":"display:none"}">${ufield("fap","Preis je Flasche"+NB,p||"","€",'oninput="faUpd()"')}<div class="hint" id="fasum"></div><label class="chk"><input type="checkbox" id="fabz" ${a.bez!==false?"checked":""}> Bezahlt</label></div>
+  <label for="fak2">Kunde</label><input type="text" id="fak2" list="kl3" value="${esc(a.kunde)}"><datalist id="kl3">${kunden().map(k=>`<option value="${esc(k)}">`).join("")}</datalist>
+  <label for="fad">Datum</label><input type="date" id="fad" value="${isoDay(a.ts)}" max="${isoDay(Date.now())}">
+  <label for="fan">Notiz</label><input type="text" id="fan" value="${esc(a.note)}">
+  ${btns("closeSheet()","Speichern",`flAbgSave(${a.id?`'${a.id}'`:"null"})`)}
+  ${a.id?`<button class="btn danger wide" style="margin-top:10px" onclick="if(ok2(this,'Wirklich löschen? Nochmal tippen'))delAbgang('${a.id}')">Abgang löschen</button>`:""}`);
+  $("#fak").oninput=$("#faf").oninput=()=>faUpd();faUpd()}
+function faUpd(newP){const s=$("#fas").value,t=$("#fat").value,ty=flT(t),lg=$("#fal")?$("#fal").value:null,st=fAt(fstock(),s,t,lg);
+  if(newP)$("#fap").value=dec(priceForFl(s,t)||"");
+  $("#fast").textContent=`Bestand${lg?" "+lagName(lg):""}: ${f(st,0)} Fl. (${kst(st,ty)})`;
+  const n=int($("#fak").value)*(ty?ty.kasten:0)+int($("#faf").value),p=num($("#fap").value);
+  $("#fasum").textContent=n?`${f(n,0)} Fl.${p?` · ${eur(n*p)} netto · ${eur(brutto(n*p))} brutto${ty&&ty.kasten?` · Kasten ${eur(p*ty.kasten)}`:""}`:""}${ty?` · zzgl. Pfand ${eur(pfW(ty,n,ty.kasten?Math.floor(n/ty.kasten):0))}`:""}`:""}
+function flAbgSave(id){
+  const t=$("#fat").value,ty=flT(t),n=int($("#fak").value)*(ty?ty.kasten:0)+int($("#faf").value);
+  if(n<=0)return toast("Mindestens eine Flasche eintragen");
+  const d=$("#fad").value;if(!d)return toast("Bitte ein Datum wählen");if(d>isoDay(Date.now()))return toast("Datum liegt in der Zukunft");
+  const a=S.abgaenge.find(x=>x.id===id),ts=a&&isoDay(a.ts)===d?a.ts:(d===isoDay(Date.now())?Date.now():dayTs(d));
+  const o={ts,sorte:$("#fas").value,k10:0,k30:0,fl:{typ:t,n,l:ty.l},grund:$("#fag").value,kunde:$("#fak2").value.trim(),note:$("#fan").value.trim(),pr:null,bez:true,lager:$("#fal")?$("#fal").value:HOME()};
+  if(o.grund===G_VK){o.pr={p:num($("#fap").value),c:a&&a.pr&&a.pr.c!=null?a.pr.c:(ty.c||0)};o.bez=$("#fabz").checked}
+  if(a)Object.assign(a,o);else S.abgaenge.push({id:uid(),...o});
+  S.abgaenge.sort((x,y)=>y.ts-x.ts);save();closeSheet();render();toast("Abgang gespeichert")}
+function ensureLg(t){if(!t.mat||!S.rohstoffe.some(r=>r.id===t.mat))t.mat=mkMat({name:"Leerflaschen "+t.name,kat:"Leergut Flaschen",einheit:"Stk"}).id;
+  if(!t.kmat||!S.rohstoffe.some(r=>r.id===t.kmat))t.kmat=mkMat({name:"Leerkästen "+t.name,kat:"Leergut Flaschen",einheit:"Stk"}).id}
+const lgB=(t,l)=>t.mat?rbest(t.mat,l):0,lgC=(t,l)=>t.kmat?rbest(t.kmat,l):0;
+const pfW=(t,b,c)=>b*(t.pf||0)+c*(t.kpf||0);
+function lgTxt(t,b,c){const full=Math.max(0,Math.min(c,Math.floor(b/(t.kasten||1)))),lose=b-full*(t.kasten||0),leer=c-full;
+  return `${full} Kästen mit Leergut${lose?` + ${lose} Einzelflaschen`:""}${leer>0?` · ${leer} leere Kästen`:leer<0?` · <span class="low">${-leer} Kästen fehlen</span>`:""}`}
+function flOut(){const ks0=S.set.leerStart||0,o={},g=(k,t)=>o[k+"|"+t]=o[k+"|"+t]||{b:0,c:0};
+  S.abgaenge.forEach(a=>{if(a.fl&&a.grund===G_VK&&a.ts>=ks0){const t=flT(a.fl.typ),x=g(a.kunde||"Ohne Kunde",a.fl.typ);x.b+=a.fl.n;x.c+=t&&t.kasten?Math.floor(a.fl.n/t.kasten):0}});
+  S.rbew.forEach(m=>{if((m.typ==="rueck"||m.typ==="aussen")&&m.flt&&m.ts>=ks0){const t=flT(m.flt);if(!t)return;const x=g(m.kunde||"Ohne Kunde",m.flt),q=m.typ==="aussen"?-(m.aq||0):m.menge;if(m.rid===t.kmat)x.c-=q;else x.b-=q}});
+  Object.keys(o).forEach(k=>{o[k].b=Math.max(0,o[k].b);o[k].c=Math.max(0,o[k].c);if(!o[k].b&&!o[k].c)delete o[k]});return o}
+function flLeerView(){
+  if(!S.flTypen.length)return flTabs();
+  let h=`<div class="row2" style="margin-bottom:12px"><button class="btn" onclick="lgSheet(null,'rueck')">Rückgabe vom Kunden</button><button class="btn ghost" onclick="flTypList()">Flaschentypen</button></div>${multiL()?"":`<p class="hint">Mehrere Leergut-Lager (z. B. Brauerei und Abfüller)? Unter Mehr → Daten → Lager anlegen.</p>`}`;
+  let pfL=0;
+  S.flTypen.forEach(t=>{
+    if(!t.mat||!t.kmat){h+=`<div class="card"><div class="tname">Leergut ${esc(t.name)}</div><p class="hint">Noch kein Leergut-Lager für Flaschen und Kästen angelegt.</p><button class="btn sm" onclick="flMkMat('${t.id}')">Leergut-Lager anlegen</button></div>`;return}
+    const B=lgB(t),C=lgC(t),pw=pfW(t,B,C);pfL+=pw;
+    h+=`<div class="card"><div class="erow"><div class="tname">Leergut ${esc(t.name)}</div><b>${eur(pw)}</b></div><div class="hint">Pfandwert · ${eur(t.pf||0)} je Flasche, ${eur(t.kpf||0)} je Kasten</div>
+    <div class="card" style="padding:2px 12px;margin:10px 0 0">${S.lager.filter((l,i)=>multiL()||i===0).map(l=>{const b=lgB(t,l.id),c=lgC(t,l.id);return `<div class="lrow" style="cursor:default;align-items:flex-start"><span>${multiL()?`<b>${esc(l.name)}</b><br>`:""}<span class="${b<0?"low":""}">${f(b,0)} Flaschen</span> · <span class="${c<0?"low":""}">${f(c,0)} Kästen</span><div class="hint">${lgTxt(t,b,c)}</div></span><span class="hint" style="flex:none">${eur(pfW(t,b,c))}</span></div>`}).join("")}</div>
+    <div class="row2" style="margin-top:10px"><button class="btn ghost sm" onclick="lgSheet('${t.id}','zu')">Zugang</button><button class="btn ghost sm" onclick="lgSheet('${t.id}','inv')">Zählen</button></div>
+    <div class="row2" style="margin-top:8px">${multiL()?`<button class="btn ghost sm" onclick="lgSheet('${t.id}','um')">Umbuchen</button>`:"<span></span>"}<button class="btn ghost sm" onclick="lgSheet('${t.id}','ab')">Bruch / Ausbuchen</button></div></div>`});
+  h+=`<p class="hint">Pfandwert Leergut gesamt: <b>${eur(pfL)}</b></p>`;
+  const out=flOut(),ok=Object.keys(out).sort();
+  if(ok.length){let ps=0;h+=`<div class="sec">Beim Kunden</div><div class="card" style="padding:2px 14px">${ok.map(k=>{const [ku,tt]=k.split("|"),t=flT(tt),x=out[k],p=t?pfW(t,x.b,x.c):0;ps+=p;return `<div class="lrow" style="cursor:default"><span><b>${esc(ku)}</b> <span class="hint">${esc(t?t.name:"")}</span><div class="hint">${f(x.b,0)} Flaschen · ${f(x.c,0)} Kästen</div></span><span>${eur(p)}</span></div>`}).join("")}</div><p class="hint">Pfand beim Kunden gesamt: <b>${eur(ps)}</b> · Verkäufe ab ${dshort(S.set.leerStart||0)} minus Rückgaben. Ältere Außenstände unter Rückgabe mit „Außenstand erfassen“.</p>`}
+  const rk=S.rbew.filter(m=>(m.typ==="rueck"||m.typ==="aussen")&&m.flt).sort((a,b)=>b.ts-a.ts).slice(0,30),grp={};
+  rk.forEach(m=>{const k=m.grp||m.id;(grp[k]=grp[k]||[]).push(m)});
+  const gl=Object.values(grp).slice(0,15);
+  if(gl.length)h+=`<div class="sec">Rückgaben</div><div class="card" style="padding:2px 14px">${gl.map(ms=>{const m=ms[0],t=flT(m.flt),b=ms.filter(x=>t&&x.rid===t.mat).reduce((a,x)=>a+(x.typ==="aussen"?x.aq:x.menge),0),c=ms.filter(x=>t&&x.rid===t.kmat).reduce((a,x)=>a+(x.typ==="aussen"?x.aq:x.menge),0);return `<div class="lrow" style="cursor:default"><span><b>${f(b,0)} Fl. · ${f(c,0)} Kä.</b> ${esc(t?t.name:"")}${m.typ==="aussen"?' <span class="hint">Außenstand</span>':""}${m.kunde?`<div class="hint">${esc(m.kunde)}</div>`:""}</span><span style="display:flex;align-items:center;gap:4px"><span class="hint">${dshort(m.ts)}${multiL()?"<br>"+esc(lagName(m.lager)):""}</span><button class="x" aria-label="Rückgabe löschen" onclick="if(ok2(this,'?'))delGrp('${m.grp||m.id}')">×</button></span></div>`}).join("")}</div>`;
+  return h}
+function delGrp(g){S.rbew=S.rbew.filter(x=>(x.grp||x.id)!==g);save();render()}
+function flMkMat(tid){ensureLg(flT(tid));save();render();toast("Leergut-Lager angelegt")}
+let LG={};
+function lgSheet(tid,mode,keep){
+  if(!keep){LG={tid:tid||(S.flTypen[0]||{}).id,mode,lg:(mode==="zu"||mode==="rueck")?flL():HOME()}}
+  const t=flT(LG.tid);if(!t)return;ensureLg(t);
+  const T={zu:"Leergut-Zugang",inv:"Leergut zählen",um:"Leergut umbuchen",ab:"Bruch / Ausbuchen",rueck:"Rückgabe vom Kunden"}[mode];
+  let pre={P:"",K:"",F:"",E:""};
+  if(mode==="inv"){const b=Math.max(0,lgB(t,LG.lg)),c=Math.max(0,lgC(t,LG.lg)),full=Math.min(c,Math.floor(b/(t.kasten||1))),P=t.pal?Math.floor(full/t.pal):0;pre={P,K:full-P*(t.pal||0),F:b-full*(t.kasten||0),E:c-full}}
+  sheet(`<h2>${T}</h2>
+  <div class="row2"><div><label for="lgt">Flaschentyp</label><select id="lgt" onchange="LG.tid=this.value;lgSheet(0,'${mode}',1)">${S.flTypen.map(x=>`<option value="${x.id}" ${x.id===t.id?"selected":""}>${esc(x.name)} (Kasten à ${x.kasten})</option>`).join("")}</select></div>
+  ${multiL()?lagSel("lgl",LG.lg,mode==="um"?"Von":mode==="inv"?"Gezählt in":mode==="ab"?"Aus Lager":"In Lager",`onchange="LG.lg=this.value;lgSheet(0,'${mode}',1)"`):"<div></div>"}</div>
+  ${mode==="um"?`<div class="row2">${lagSel("lgn",S.lager.find(l=>l.id!==LG.lg).id,"Nach")}<div></div></div>`:""}
+  <p class="hint">${multiL()?esc(lagName(LG.lg))+": ":"Bestand: "}${f(lgB(t,LG.lg),0)} Flaschen · ${f(lgC(t,LG.lg),0)} Kästen</p>
+  ${mode==="rueck"?`<label for="lgu">Kunde</label><input type="text" id="lgu" list="kl5"><datalist id="kl5">${kunden().map(k=>`<option value="${esc(k)}">`).join("")}</datalist><label class="chk"><input type="checkbox" id="lga"> Nur Außenstand erfassen (älterer Bestand beim Kunden, nichts kommt zurück)</label>`:""}
+  ${t.pal?`<div class="row2">${ifield("lgp",`Paletten à ${t.pal} Kästen`,pre.P)}${ifield("lgk","Kästen mit Leergut",pre.K)}</div>`:`<div class="row2">${ifield("lgk","Kästen mit Leergut",pre.K)}<div></div></div>`}
+  <div class="row2">${ifield("lgf","Einzelflaschen",pre.F)}${ifield("lge","Leere Kästen",pre.E)}</div>
+  <div class="sum" id="lgs"></div>
+  <div class="row2"><div><label for="lgd">Datum</label><input type="date" id="lgd" value="${isoDay(Date.now())}" max="${isoDay(Date.now())}"></div><div><label for="lgo">Notiz</label><input type="text" id="lgo"></div></div>
+  ${btns("closeSheet()",mode==="inv"?"Zählung speichern":"Buchen",`lgSave('${mode}')`)}`);
+  ["lgp","lgk","lgf","lge"].forEach(i=>{if($("#"+i))$("#"+i).oninput=lgUpd});lgUpd()}
+function lgRead(t){const full=($("#lgp")?int($("#lgp").value)*(t.pal||0):0)+int($("#lgk").value);return{b:full*(t.kasten||0)+int($("#lgf").value),c:full+int($("#lge").value)}}
+function lgUpd(){const t=flT(LG.tid),q=lgRead(t);$("#lgs").innerHTML=`<b>${f(q.b,0)} Flaschen · ${f(q.c,0)} Kästen</b> <span class="hint">· Pfand ${eur(pfW(t,q.b,q.c))}</span>`}
+function lgSave(mode){const t=flT(LG.tid),q=lgRead(t),d=$("#lgd").value,lg=$("#lgl")?$("#lgl").value:HOME(),note=$("#lgo").value.trim();
+  if(!d)return toast("Bitte ein Datum wählen");const ts=d===isoDay(Date.now())?Date.now():dayTs(d),grp=uid();
+  const P=(rid,menge,typ,lager,x={})=>{if(menge)S.rbew.push({id:uid(),ts,rid,menge,lager,typ,grp,note,...x})};
+  if(mode==="inv"){P(t.mat,q.b-lgB(t,lg),"inv",lg);P(t.kmat,q.c-lgC(t,lg),"inv",lg)}
+  else{if(!q.b&&!q.c)return toast("Bitte eine Menge eingeben");
+    if(mode==="zu"){P(t.mat,q.b,"zu",lg);P(t.kmat,q.c,"zu",lg)}
+    if(mode==="ab"){P(t.mat,-q.b,"ab",lg);P(t.kmat,-q.c,"ab",lg)}
+    if(mode==="um"){const n=$("#lgn").value;if(n===lg)return toast("Von und Nach müssen verschieden sein");const pr=uid(),pc=uid(),nt=`Umbuchung ${lagName(lg)} → ${lagName(n)}`;
+      P(t.mat,-q.b,"um",lg,{pair:pr,note:nt});P(t.mat,q.b,"um",n,{pair:pr,note:nt});P(t.kmat,-q.c,"um",lg,{pair:pc,note:nt});P(t.kmat,q.c,"um",n,{pair:pc,note:nt})}
+    if(mode==="rueck"){const ku=$("#lgu").value.trim(),au=$("#lga").checked;
+      if(au){S.rbew.push(...[[t.mat,q.b],[t.kmat,q.c]].filter(x=>x[1]).map(([rid,m])=>({id:uid(),ts,rid,menge:0,aq:m,lager:lg,typ:"aussen",flt:t.id,kunde:ku,grp,note:"Außenstand erfasst"})))}
+      else{P(t.mat,q.b,"rueck",lg,{flt:t.id,kunde:ku,note:"Rückgabe"+(ku?" "+ku:"")});P(t.kmat,q.c,"rueck",lg,{flt:t.id,kunde:ku,note:"Rückgabe"+(ku?" "+ku:"")})}}}
+  save();closeSheet();render();toast(mode==="inv"?"Leergut gezählt":"Gebucht")}
+function flTypList(){
+  sheet(`<h2>Flaschentypen</h2>${S.flTypen.length?`<div class="card" style="padding:2px 14px">${S.flTypen.map(t=>`<button class="lrow" onclick="flTypSheet('${t.id}')"><span><b>${esc(t.name)}</b> <span class="hint">${dec(t.l)} l · Kasten à ${t.kasten||"–"}</span></span><span>${t.p?eur(t.p):""}</span></button>`).join("")}</div>`:`<p class="hint">Noch keine Flaschentypen.</p>`}
+  <button class="btn wide" onclick="flTypSheet()">Flaschentyp anlegen</button><button class="btn ghost wide" style="margin-top:10px" onclick="closeSheet()">Schließen</button>`)}
+function flTypSheet(id){
+  const t=flT(id)||{id:null,name:"",l:"",kasten:"",p:"",c:"",pf:""};
+  sheet(`<h2>${t.id?"Flaschentyp bearbeiten":"Neuer Flaschentyp"}</h2>
+  <label for="ftn">Bezeichnung</label><input type="text" id="ftn" value="${esc(t.name)}" placeholder="z. B. 0,5 l NRW">
+  <div class="row2">${ufield("ftl","Inhalt",t.l,"l",'placeholder="0,5"')}${ifield("ftk","Flaschen je Kasten",t.kasten)}</div>
+  <div class="row2">${ifield("ftq","Kästen je Palette",t.pal==null?40:t.pal)}<div></div></div>
+  <div class="row2">${ufield("ftp","Verkaufspreis je Flasche"+NB,t.p||"","€")}${ufield("ftc","Kosten je Flasche"+NB,t.c||"","€")}</div>
+  <div class="row2">${ufield("ftf","Pfand je Flasche"+NB,t.pf==null?0.08:t.pf,"€")}${ufield("ftg","Pfand je Kasten"+NB,t.kpf==null?1.5:t.kpf,"€")}</div>
+  <p class="hint">Pfand: üblich 0,08 € je Flasche und 1,50 € je Kasten. Kosten je Flasche: Flasche, Korken, Etiketten, Abfüllung – fließt in den Deckungsbeitrag. Preise je Sorte unter Finanzen → Preise & Kosten.</p>
+  ${btns("flTypList()","Speichern",`flTypSave(${t.id?`'${t.id}'`:"null"})`)}
+  ${t.id&&!S.log.some(e=>e.fl&&e.fl.typ===t.id)&&!S.abgaenge.some(a=>a.fl&&a.fl.typ===t.id)?`<button class="btn danger wide" style="margin-top:10px" onclick="if(ok2(this)){S.flTypen=S.flTypen.filter(x=>x.id!=='${t.id}');save();render();flTypList()}">Flaschentyp löschen</button>`:""}`)}
+function flTypSave(id){const name=$("#ftn").value.trim(),l=num($("#ftl").value);
+  if(!name)return toast("Bitte eine Bezeichnung eingeben");if(l<=0||l>5)return toast("Bitte den Inhalt in Litern angeben");
+  const o={name,l,kasten:int($("#ftk").value),pal:int($("#ftq").value),p:num($("#ftp").value),c:num($("#ftc").value),pf:num($("#ftf").value),kpf:num($("#ftg").value)};
+  let t=flT(id);if(t)Object.assign(t,o);else{t={id:uid(),mat:"",...o};S.flTypen.push(t)}
+  save();render();flTypList();toast("Flaschentyp gespeichert")}
+function qaPick(kind){if(!S.flTypen.length)return kind==="fill"?go('keller/abfuellen'):editAbgang();
+  sheet(`<h2>${kind==="fill"?"Abfüllen":"Abgang"}</h2><div class="row2"><button class="btn" style="min-height:72px" onclick="closeSheet();${kind==="fill"?"go('keller/abfuellen')":"editAbgang()"}">Fässer</button><button class="btn" style="min-height:72px" onclick="closeSheet();${kind==="fill"?"go('flaschen/abfuellen')":"flAbgSheet()"}">Flaschen</button></div><button class="btn ghost wide" style="margin-top:10px" onclick="closeSheet()">Abbrechen</button>`)}
+
+/* ---------- Sudhaus: Sorten & Rezept ---------- */
+function sortenView(){
+  let h=`<div class="bar"><span></span><button class="btn sm" onclick="editSorte()">Sorte anlegen</button></div>`;
+  if(!S.sorten.length)return h+empty("Noch keine Sorte angelegt. Lege Sorten mit Stammwürze, Farbe und Rezept an, dann wählst du sie bei Tanks und Suden nur noch aus.");
+  S.sorten.slice().sort(byName).forEach(s=>{
+    const n=S.tanks.filter(t=>t.sortId===s.id&&t.vol>0),vol=n.reduce((a,t)=>a+t.vol,0),rz=s.rezept,k=rezKosten(s);
+    h+=`<button class="card tank" style="align-items:center" onclick="editSorte('${s.id}')"><span style="width:38px;height:38px;border-radius:50%;background:${s.color};flex:none"></span><span class="tinfo"><span class="tname" style="display:block">${esc(s.name)}</span><span class="hint">${s.plato?f(s.plato,2)+" °P":"Keine Stammwürze"}${s.co2?` · ${f(s.co2,2)} g/l CO₂`:""} · ${n.length?`${hl(vol)} hl in ${n.length} ${n.length===1?"Tank":"Tanks"}`:"in keinem Tank"}</span><br><span class="hint">${rz.items.length?`Rezept: ${rz.items.length} Zutaten · ${hl(rz.l)} hl/Sud${k&&k.k?` · ${eur(k.k/(rz.l/100))}/hl`:""}`:"Kein Rezept"}</span></span></button>`});
+  return h}
+function editSorte(id){
+  const s=S.sorten.find(x=>x.id===id)||{id:null,name:"",plato:"",co2:"",color:COLORS[0][0]};
+  window._col=s.color;
+  sheet(`<h2>${s.id?"Sorte bearbeiten":"Neue Sorte"}</h2>
+  <label for="sn">Name</label><input type="text" id="sn" value="${esc(s.name)}" placeholder="z. B. Pils">
+  <div class="row2">${ufield("sp","Stammwürze",s.plato||"","°P",'placeholder="11,5"')}${ufield("sc","Ziel-CO₂",s.co2||"","g/l",'placeholder="5,0"')}</div>
+  <label>Farbe der Anzeige</label><div class="sw" id="sw">${COLORS.map(c=>`<button type="button" aria-label="${c[1]}" class="${c[0]===s.color?"on":""}" style="background:${c[0]}" onclick="pickCol(this,'${c[0]}')"></button>`).join("")}</div>
+  <div class="sec">Verpackung</div>
+  <div class="row2"><div><label for="skap">Fasskappe</label><select id="skap"><option value="">keine</option>${S.rohstoffe.filter(r=>isMat(r)&&r.kat==="Fasskappen").map(r=>`<option value="${r.id}" ${r.id===s.kappe?"selected":""}>${esc(r.name)}</option>`).join("")}</select></div><div><label for="skk">Kronenkorken</label><select id="skk"><option value="">automatisch</option>${S.rohstoffe.filter(r=>isMat(r)&&r.kat==="Kronenkorken").map(r=>`<option value="${r.id}" ${r.id===s.kk?"selected":""}>${esc(r.name)}</option>`).join("")}</select></div></div>
+  ${s.id?(()=>{const et=S.rohstoffe.filter(r=>isMat(r)&&r.kat==="Etiketten"&&r.sorte===s.id);return `<p class="hint">Etiketten: ${et.length?et.map(r=>`${esc(r.etyp||r.name)} (${f(rbest(r.id),0)})`).join(", "):"keine"}</p>${et.length<3?`<button class="btn ghost sm wide" onclick="etikettenFor('${s.id}')">Etiketten Hals, Bauch, Rücken anlegen</button>`:""}`})():""}
+  ${s.id?`<p class="hint">Änderungen gelten auch für Tanks mit dieser Sorte. Frühere Abfüllungen bleiben unverändert.</p>`:""}
+  ${btns("closeSheet()","Speichern",`saveSorte(${s.id?`'${s.id}'`:"null"})`)}
+  ${s.id?`<button class="btn ghost wide" style="margin-top:10px" onclick="editRezept('${s.id}')">Rezept bearbeiten</button><button class="btn danger wide" style="margin-top:10px" onclick="delSorte(this,'${s.id}')">Sorte löschen</button>`:""}`)}
+function pickCol(b,c){window._col=c;document.querySelectorAll("#sw button").forEach(x=>x.classList.toggle("on",x===b))}
+function saveSorte(id){
+  const name=$("#sn").value.trim(),plato=num($("#sp").value),co=num($("#sc").value),color=window._col;
+  if(!name)return toast("Bitte einen Namen eingeben");
+  if(plato<0||plato>40)return toast("Stammwürze bitte zwischen 0 und 40 °P angeben");
+  if(S.sorten.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase()))return toast("Diese Sorte gibt es schon");
+  let s=S.sorten.find(x=>x.id===id);
+  if(s)Object.assign(s,{name,plato,co2:co,color});else{s={id:uid(),name,plato,co2:co,color,rezept:{l:0,items:[]}};S.sorten.push(s)}
+  s.kappe=$("#skap").value;s.kk=$("#skk").value;
+  S.tanks.forEach(t=>{if(t.sortId===s.id)Object.assign(t,{sorte:name,plato,color})});
+  S.sude.forEach(x=>{if(x.sortId===s.id&&x.status==="geplant")x.sorte=name});
+  save();closeSheet();render();if(!id)toast("Sorte angelegt – jetzt kannst du ein Rezept hinterlegen")}
+function delSorte(b,id){
+  const used=S.tanks.find(t=>t.sortId===id);if(used)return toast(`Sorte wird noch im ${used.name} verwendet`);
+  if(S.sude.some(x=>x.sortId===id&&x.status==="geplant"))return toast("Sorte ist in geplanten Suden eingeplant");
+  if(!ok2(b,"Wirklich löschen? Nochmal tippen"))return;
+  S.sorten=S.sorten.filter(x=>x.id!==id);save();closeSheet();render()}
+let RZ=null;
+function editRezept(sid){const s=S.sorten.find(x=>x.id===sid);RZ={sid,l:s.rezept.l?hv(s.rezept.l):"",items:s.rezept.items.map(x=>({rid:x.rid,menge:x.menge}))};if(!RZ.items.length)RZ.items.push({rid:"",menge:""});rezSheet()}
+function rezSheet(){
+  const s=S.sorten.find(x=>x.id===RZ.sid),rs=S.rohstoffe.filter(r=>!isMat(r)).sort((a,b)=>RKAT.indexOf(a.kat)-RKAT.indexOf(b.kat)||a.name.localeCompare(b.name,"de"));
+  sheet(`<h2>Rezept · ${esc(s.name)}</h2><p class="hint" style="margin-top:0">Mengen für einen Sud mit der angegebenen Ausschlagmenge. Beim Planen wird auf die Sudgröße umgerechnet.</p>
+  ${ufield("rzl","Ausschlagmenge pro Sud",RZ.l,"hl",'oninput="RZ.l=this.value"')}
+  ${rs.length?`<label>Zutaten</label>${RZ.items.map((it,i)=>{const r=S.rohstoffe.find(x=>x.id===it.rid);return `<div class="rz"><select onchange="RZ.items[${i}].rid=this.value;rezSheet()"><option value="">Rohstoff wählen</option>${rs.map(x=>`<option value="${x.id}" ${x.id===it.rid?"selected":""}>${esc(x.name)} (${x.kat})</option>`).join("")}</select><div class="unit"><input type="text" inputmode="decimal" value="${esc(dec(it.menge))}" oninput="RZ.items[${i}].menge=this.value"><span>${r?r.einheit:""}</span></div><button class="x" aria-label="Zeile entfernen" onclick="RZ.items.splice(${i},1);rezSheet()">×</button></div>`}).join("")}
+  <button class="btn ghost sm wide" style="margin-top:8px" onclick="RZ.items.push({rid:'',menge:''});rezSheet()">+ Zutat</button>`:`<p>Noch keine Rohstoffe angelegt.</p><button class="btn ghost wide" onclick="closeSheet();go('sudhaus/rohstoffe')">Rohstoffe anlegen</button>`}
+  ${btns(`editSorte('${RZ.sid}')`,"Rezept speichern","saveRezept()")}`)}
+function saveRezept(){const s=S.sorten.find(x=>x.id===RZ.sid),l=inL(RZ.l),items=RZ.items.filter(x=>x.rid&&num(x.menge)>0).map(x=>({rid:x.rid,menge:num(x.menge)}));
+  if(items.length&&l<=0)return toast("Bitte die Ausschlagmenge pro Sud eingeben");
+  s.rezept={l,items};save();render();editSorte(s.id);toast("Rezept gespeichert")}
+
+/* ---------- Sudhaus: Rohstoffe ---------- */
+function rohView(){
+  const RS=S.rohstoffe.filter(r=>!isMat(r));
+  let h=`<div class="bar"><button class="btn sm" onclick="rohSheet()">Rohstoff anlegen</button>${RS.length?`<button class="btn sm ghost" onclick="rbewSheet(null,'zu','roh')">Wareneingang</button>`:""}</div>`;
+  if(!RS.length)return h+empty("Noch keine Rohstoffe. Lege Malze, Hopfen, Hefe und Zusätze mit Einheit und Mindestbestand an. Mit Rezepten rechnet die App dann den Bedarf für deine geplanten Sude.");
+  let wert=0;
+  RKAT.forEach(k=>{const rs=RS.filter(r=>r.kat===k).sort(byName);if(!rs.length)return;
+    h+=`<div class="sec">${k}</div><div class="card" style="padding:2px 14px">`+rs.map(r=>{const b=rbest(r.id),low=(r.min>0&&b<r.min)||b<0;if(r.preis&&b>0)wert+=b*r.preis;return `<button class="lrow" onclick="rohSheet('${r.id}')"><span><b>${esc(r.name)}</b>${r.min?`<span class="hint"> · min. ${fq(r.min,r.einheit)}</span>`:""}${r.note?`<div class="hint">${esc(r.note)}</div>`:""}${multiL()?`<div class="hint">${lagSplit(r)}</div>`:""}</span><span class="${low?"low":""}" style="flex:none">${fq(b,r.einheit)}</span></button>`}).join("")+`</div>`});
+  if(wert)h+=`<p class="hint">Lagerwert ca. ${eur(wert)} (nur Rohstoffe mit Preis)</p>`;
+  return h}
+function rohSheet(id){
+  const r=S.rohstoffe.find(x=>x.id===id)||{id:null,name:"",kat:"Malz",einheit:"kg",min:"",preis:"",note:""};
+  const mv=id?S.rbew.filter(m=>m.rid===id).sort((a,b)=>b.ts-a.ts).slice(0,12):[];
+  const used=id?S.sorten.filter(s=>s.rezept.items.some(it=>it.rid===id)).map(s=>s.name):[];
+  sheet(`<h2>${r.id?esc(r.name):"Neuer Rohstoff"}</h2>
+  ${r.id?`<div class="sum"><div class="num">${fq(rbest(r.id),r.einheit)} <small>auf Lager${multiL()?" (gesamt)":""}</small></div></div>${lagBox(r)}<div class="row2" style="margin-top:10px"><button class="btn" onclick="rbewSheet('${r.id}','zu')">Zugang</button><button class="btn ghost" onclick="rbewSheet('${r.id}','ab')">Verbrauch</button></div><button class="btn ghost wide" style="margin-top:10px" onclick="rbewSheet('${r.id}','inv')">Ist-Bestand korrigieren</button><div class="sec">Stammdaten</div>`:""}
+  <label for="rn">Name</label><input type="text" id="rn" value="${esc(r.name)}" placeholder="z. B. Pilsner Malz">
+  <div class="row2"><div><label for="rk">Kategorie</label><select id="rk">${RKAT.map(k=>`<option ${k===r.kat?"selected":""}>${k}</option>`).join("")}</select></div><div><label for="re">Einheit</label><select id="re">${EINH.map(k=>`<option ${k===r.einheit?"selected":""}>${k}</option>`).join("")}</select></div></div>
+  <div class="row2">${ufield("rm","Mindestbestand",r.min||"","")}${ufield("rp","Preis je Einheit"+NB,r.preis||"","€")}</div>
+  ${r.id?"":ufield("ra","Anfangsbestand","","")}
+  <label for="rno">Lieferant / Notiz</label><input type="text" id="rno" value="${esc(r.note)}">
+  ${btns("closeSheet()","Speichern",`saveRoh(${r.id?`'${r.id}'`:"null"})`)}
+  ${used.length?`<p class="hint">Verwendet in: ${used.map(esc).join(", ")}</p>`:""}
+  ${mv.length?`<div class="sec">Bewegungen</div>${mv.map(m=>`<div class="lrow" style="cursor:default"><span><b class="${m.menge<0?"":"good"}">${m.menge>0?"+":""}${fq(m.menge,r.einheit)}</b> <span class="hint">${m.typ==="sud"?"Sud":m.typ==="inv"?"Inventur":m.typ==="zu"?"Zugang":m.typ==="ab"?"Verbrauch":m.typ==="um"?"Umbuchung":"Anfang"}${multiL()?" · "+esc(lagName(m.lager)):""}</span>${m.note?`<div class="hint">${esc(m.note)}</div>`:""}</span><span style="display:flex;align-items:center;gap:4px"><span class="hint">${dshort(m.ts)}</span><button class="x" aria-label="Bewegung löschen" onclick="if(ok2(this,'?'))delRbew('${m.id}','${r.id}')">×</button></span></div>`).join("")}`:""}
+  ${r.id&&!used.length?`<button class="btn danger wide" style="margin-top:12px" onclick="if(ok2(this,'Wirklich löschen? Nochmal tippen'))delRoh('${r.id}')">Rohstoff löschen</button>`:""}`)}
+function saveRoh(id){
+  const name=$("#rn").value.trim();if(!name)return toast("Bitte einen Namen eingeben");
+  if(S.rohstoffe.some(x=>x.id!==id&&x.name.toLowerCase()===name.toLowerCase()))return toast("Diesen Rohstoff gibt es schon");
+  const o={name,kat:$("#rk").value,einheit:$("#re").value,min:num($("#rm").value),preis:num($("#rp").value),note:$("#rno").value.trim()};
+  let r=S.rohstoffe.find(x=>x.id===id);
+  if(r)Object.assign(r,o);else{r={id:uid(),...o};S.rohstoffe.push(r);const a=num($("#ra").value);if(a)S.rbew.push({id:uid(),ts:Date.now(),rid:r.id,menge:a,lager:defL(),typ:"start",note:"Anfangsbestand"})}
+  save();render();rohSheet(r.id);toast("Gespeichert")}
+function delRoh(id){S.rohstoffe=S.rohstoffe.filter(x=>x.id!==id);S.rbew=S.rbew.filter(m=>m.rid!==id);save();closeSheet();render()}
+function delRbew(mid,rid){const m0=S.rbew.find(m=>m.id===mid);S.rbew=S.rbew.filter(m=>m.id!==mid&&!(m0&&m0.pair&&m.pair===m0.pair));save();render();rsheet(rid)}
+function rbewSheet(rid,typ,art){
+  const r=S.rohstoffe.find(x=>x.id===rid),T={zu:"Wareneingang",ab:"Verbrauch buchen",inv:"Ist-Bestand korrigieren"}[typ];
+  sheet(`<h2>${T}</h2>
+  ${r?`<p class="hint" style="margin-top:0">${esc(r.name)} · aktuell ${fq(rbest(r.id),r.einheit)}</p><input type="hidden" id="bwr" value="${r.id}">`:`<label for="bwr">${art==="mat"?"Material":"Rohstoff"}</label><select id="bwr" onchange="bwInfo()">${S.rohstoffe.filter(x=>art==="mat"?isMat(x):!isMat(x)).sort(byName).map(x=>`<option value="${x.id}">${esc(x.name)} (${x.einheit})</option>`).join("")}</select>`}
+  <div class="row2">${ufield("bwm",typ==="inv"?"Gezählter Bestand":"Menge","",r?r.einheit:"")}<div><label for="bwd">Datum</label><input type="date" id="bwd" value="${isoDay(Date.now())}" max="${isoDay(Date.now())}"></div></div>
+  ${multiL()&&(r?lagerable(r):art==="mat")?`<div class="row2">${lagSel("bwl",defL(),typ==="inv"?"Gezählt in Lager":typ==="zu"?"Eingang in Lager":"Aus Lager",'onchange="bwInfo()"')}<div class="hint" id="bwi" style="align-self:end;padding-bottom:12px"></div></div>`:""}
+  <label for="bwn">${typ==="zu"?"Lieferant / Charge":"Notiz"}</label><input type="text" id="bwn">
+  ${btns(r?`rsheet('${r.id}')`:"closeSheet()","Buchen",`saveRbew('${typ}',${r?1:0})`)}`);bwInfo()}
+function bwInfo(){const el=$("#bwi");if(!el)return;const r=S.rohstoffe.find(x=>x.id===$("#bwr").value);if(r)el.textContent=lagerable(r)?"dort: "+fq(rbest(r.id,$("#bwl").value),r.einheit):"liegt immer in "+lagName(HOME())}
+function saveRbew(typ,back){
+  const rid=$("#bwr").value,r=S.rohstoffe.find(x=>x.id===rid);if(!r)return;
+  const v=num($("#bwm").value),d=$("#bwd").value;if(!d)return toast("Bitte ein Datum wählen");
+  if(typ!=="inv"&&v<=0)return toast("Bitte eine Menge eingeben");
+  const lg=$("#bwl")&&lagerable(r)?$("#bwl").value:HOME(),ts=d===isoDay(Date.now())?Date.now():dayTs(d),menge=typ==="zu"?v:typ==="ab"?-v:r2((v-rbest(rid,lg))*1000)/1000;
+  if(typ==="inv"&&!menge)return toast("Bestand stimmt bereits");
+  S.rbew.push({id:uid(),ts,rid,menge,lager:lg,typ,note:$("#bwn").value.trim()});save();render();
+  if(back)rsheet(rid);else closeSheet();toast(`${r.name}: ${menge>0?"+":""}${fq(menge,r.einheit)}`)}
+
+/* ---------- Sudhaus: Bedarf ---------- */
+function bedarfView(){
+  const hz=S.set.horizont,b=bedarf(hz);
+  let h=`<div class="chips">${[[14,"2 Wochen"],[28,"4 Wochen"],[56,"8 Wochen"],[0,"Alle geplanten"]].map(([d,n])=>`<button class="chip sm ${hz===d?"on":""}" onclick="S.set.horizont=${d};save();render()">${n}</button>`).join("")}</div>`;
+  if(!b.sude.length)return h+empty("Keine geplanten Sude in diesem Zeitraum.");
+  h+=`<div class="card"><div class="hint">${b.sude.length} Sud${b.sude.length>1?"e":""} · ${hl(b.sude.reduce((a,s)=>a+s.l,0))} hl</div>${b.sude.map(s=>`<div class="hint">${dshort(s.datum)} · Sud ${s.nr} · ${esc(s.sorte)} · ${hl(s.l)} hl</div>`).join("")}</div>`;
+  if(b.noRez.length)h+=`<div class="card" style="border-color:var(--warn)"><b>Ohne Rezept</b><div class="hint">${b.noRez.map(s=>`Sud ${s.nr} (${esc(s.sorte)})`).join(", ")} – hier wird kein Bedarf berechnet.</div></div>`;
+  const ids=Object.keys(b.need);
+  if(!ids.length)return h;
+  const rows=ids.map(id=>{const r=S.rohstoffe.find(x=>x.id===id);if(!r)return null;const n=b.need[id],st=rbest(id),af=st-n,best=Math.max(0,n-st+(r.min||0));return{r,n,st,af,best,first:b.first[id]}}).filter(Boolean).sort((a,b)=>RKAT.indexOf(a.r.kat)-RKAT.indexOf(b.r.kat)||a.r.name.localeCompare(b.r.name,"de"));
+  window._best=rows.filter(x=>x.best>0);
+  h+=`<div class="card"><table class="tbl"><tr><th>Rohstoff</th><th>Bedarf</th><th>Lager</th><th>Danach</th></tr>${rows.map(x=>`<tr><td><b>${esc(x.r.name)}</b>${x.first?`<div class="low" style="font-size:13px">fehlt ab Sud ${x.first.nr} (${dshort(x.first.datum)})</div>`:x.best>0?`<div class="hint" style="font-size:13px">unter Mindestbestand</div>`:""}</td><td>${fq(x.n,x.r.einheit)}</td><td>${fq(x.st,x.r.einheit)}</td><td class="${x.af<0?"low":x.best>0?"":"good"}">${fq(x.af,x.r.einheit)}</td></tr>`).join("")}</table></div>`;
+  if(window._best.length)h+=`<div class="card"><b>Bestellvorschlag</b><div class="hint">Fehlmenge plus Mindestbestand</div>${window._best.map(x=>`<div class="lrow" style="cursor:default"><span>${esc(x.r.name)}${x.r.note?` <span class="hint">· ${esc(x.r.note)}</span>`:""}</span><b>${fq(Math.ceil(x.best*10)/10,x.r.einheit)}</b></div>`).join("")}<button class="btn wide" style="margin-top:10px" onclick="copyBest()">Bestellliste kopieren</button></div>`;
+  else h+=`<p class="good">Alle Rohstoffe für diesen Zeitraum sind auf Lager.</p>`;
+  return h}
+function copyBest(){copyText("Bestellung "+dstr(Date.now())+"\n"+window._best.map(x=>`${x.r.name}: ${fq(Math.ceil(x.best*10)/10,x.r.einheit)}${x.r.note?" ("+x.r.note+")":""}`).join("\n"),"Bestellliste")}
+
+/* ---------- Fässer: Vollgut ---------- */
+function bestandView(){
+  const st=stock(),ks=Object.keys(st),z=S.zaehlungen[0];
+  let h=banner()+`<div class="row2" style="margin-bottom:10px"><button class="btn" onclick="zaehlen()">Bestand zählen</button><button class="btn ghost" onclick="editAbgang()">Abgang eintragen</button></div><p class="sub">${z?`Letzte Zählung: ${dstr(z.ts)}, ${tstr(z.ts)}`:"Noch nie gezählt"}</p>`;
+  if(!ks.length)return h+empty("Noch keine Sorten oder Abfüllungen. Der Bestand steigt mit jeder Abfüllung.");
+  let t10=0,t30=0;ks.forEach(k=>{t10+=st[k].k10;t30+=st[k].k30});
+  h+=`<div class="card"><div class="hint">Ist-Bestand (letzte Zählung + Abfüllungen − Abgänge)</div><div class="tot"><div>${t30}<small>30-l-Fässer</small></div><div>${t10}<small>10-l-Fässer</small></div><div>${hl(t30*30+t10*10)}<small>hl</small></div></div></div>`;
+  ks.forEach(k=>{const r=st[k];if(!r.k10&&!r.k30)return;const so=S.sorten.find(x=>x.name===k);h+=`<div class="card"><div class="tname"><i class="cdot" style="background:${so?so.color:"#999"}"></i>${esc(k)}</div><div class="tot"><div class="${r.k30<0?"low":""}">${r.k30}<small>30-l-Fässer</small></div><div class="${r.k10<0?"low":""}">${r.k10}<small>10-l-Fässer</small></div><div>${hl(r.k30*30+r.k10*10)}<small>hl</small></div></div></div>`});
+  const nul=ks.filter(k=>!st[k].k10&&!st[k].k30);if(nul.length)h+=`<p class="hint">Kein Bestand: ${nul.map(esc).join(", ")}</p>`;
+  if(S.zaehlungen.length){h+=`<div class="sec">Zählungen</div>`;S.zaehlungen.slice(0,8).forEach(zz=>{const dif=Object.entries(zz.diff||{}).filter(([k,v])=>v.k10||v.k30).map(([k,v])=>`${esc(k)}: ${v.k30?(v.k30>0?"+":"")+v.k30+" × 30 l":""}${v.k30&&v.k10?", ":""}${v.k10?(v.k10>0?"+":"")+v.k10+" × 10 l":""}`);h+=`<div class="card" style="margin-bottom:8px"><b>${dstr(zz.ts)}</b> <span class="hint">${tstr(zz.ts)}</span><div class="${dif.length?"low":"hint"}">${dif.length?"Differenz zum rechnerischen Bestand:<br>"+dif.join("<br>"):"Keine Differenz"}</div></div>`})}
+  return h}
+function zaehlen(){
+  const st=stock(),ks=Object.keys(st);if(!ks.length)return toast("Noch keine Sorten oder Abfüllungen vorhanden");
+  window._zk=ks;
+  sheet(`<h2>Vollgut zählen</h2><p class="hint">Trage ein, wie viele gefüllte Fässer du gezählt hast. Vorgabe ist der rechnerische Bestand.</p>`+ks.map((k,i)=>`<div class="card" style="margin-bottom:10px"><div class="tname">${esc(k)}</div><div class="hint">rechnerisch: ${st[k].k30} × 30 l, ${st[k].k10} × 10 l</div><div class="row2">${ifield("z30_"+i,"30-l-Fässer",Math.max(0,st[k].k30))}${ifield("z10_"+i,"10-l-Fässer",Math.max(0,st[k].k10))}</div></div>`).join("")+btns("closeSheet()","Zählung speichern","saveZaehlung()"))}
+function saveZaehlung(){
+  const st=stock(),items={},diff={};
+  window._zk.forEach((k,i)=>{const k30=int($("#z30_"+i).value),k10=int($("#z10_"+i).value);items[k]={k10,k30};diff[k]={k10:k10-st[k].k10,k30:k30-st[k].k30}});
+  S.zaehlungen.unshift({id:uid(),ts:Date.now(),items,diff});save();closeSheet();render();toast("Zählung gespeichert")}
+
+/* ---------- Fässer: Abgänge ---------- */
+let M=(()=>{const d=new Date();return{y:d.getFullYear(),m:d.getMonth()}})();
+function mstep(d){M.m+=d;if(M.m<0){M.m=11;M.y--}if(M.m>11){M.m=0;M.y++}render()}
+const monthNav=()=>`<div class="card"><div class="erow" style="align-items:center"><button class="btn ghost sm" onclick="mstep(-1)" aria-label="Vormonat">‹</button><div class="day" style="margin:0">${MN[M.m]} ${M.y}</div><button class="btn ghost sm" onclick="mstep(1)" aria-label="Folgemonat">›</button></div></div>`;
+const inMonth=(ts,y,m)=>{const d=new Date(ts);return d.getFullYear()===y&&d.getMonth()===m};
+function abgangView(){
+  const list=S.abgaenge.filter(a=>!a.fl&&inMonth(a.ts,M.y,M.m));
+  let h=`<div class="bar"><span></span><button class="btn sm" onclick="editAbgang()">Abgang eintragen</button></div>`+monthNav();
+  if(!list.length)return h+empty("Keine Abgänge in diesem Monat.");
+  const g={};list.forEach(a=>{const r=g[a.grund]=g[a.grund]||{k10:0,k30:0};r.k10+=a.k10;r.k30+=a.k30});
+  h+=`<div class="card"><div class="hint">Summe Monat</div>${Object.entries(g).map(([k,v])=>`<div class="lrow" style="cursor:default"><span>${esc(k)}</span><span><b>${hl(kegL(v))} hl</b> <span class="hint">${desc(v)}</span></span></div>`).join("")}</div>`;
+  let last="";list.forEach(a=>{const d=dstr(a.ts);if(d!==last){h+=`<div class="day">${d}</div>`;last=d}
+    h+=`<button class="card" style="margin-bottom:8px" onclick="editAbgang('${a.id}')"><div class="erow"><div><b>${esc(sk(a.sorte))}</b> · ${esc(a.grund)}<div>${desc(a)} = ${hl(kegL(a))} hl${a.grund===G_VK?` · <b>${eur(arev(a))}</b>${a.bez===false?` <span class="low">offen</span>`:""}`:""}</div>${a.kunde?`<div class="hint">Kunde: ${esc(a.kunde)}</div>`:""}${a.note?`<div class="hint">${esc(a.note)}</div>`:""}</div></div></button>`});
+  return h}
+function editAbgang(id){
+  const a=S.abgaenge.find(x=>x.id===id)||{id:null,ts:Date.now(),sorte:"",k10:0,k30:0,grund:G_VK,kunde:"",note:""};
+  const st=stock(),ks=Object.keys(st);if(a.id&&!ks.includes(sk(a.sorte)))ks.push(sk(a.sorte));if(!ks.length)ks.push("Ohne Sorte");
+  const def=a.id?sk(a.sorte):(ks.find(k=>st[k]&&(st[k].k30>0||st[k].k10>0))||ks[0]),z=S.zaehlungen[0];
+  sheet(`<h2>${a.id?"Abgang bearbeiten":"Abgang eintragen"}</h2>
+  <label for="as">Sorte</label><select id="as" onchange="abPrice()">${ks.map(k=>`<option value="${esc(k)}" ${k===def?"selected":""}>${esc(k)}${st[k]?` (${st[k].k30} × 30, ${st[k].k10} × 10)`:""}</option>`).join("")}</select>
+  <div class="row2">${ifield("a30","30-l-Fässer",a.k30)}${ifield("a10","10-l-Fässer",a.k10)}</div>
+  <label for="ag">Grund</label><select id="ag" onchange="$('#apw').style.display=this.value===G_VK?'':'none'">${GRUENDE.concat(GRUENDE.includes(a.grund)?[]:[a.grund]).map(g=>`<option ${g===a.grund?"selected":""}>${esc(g)}</option>`).join("")}</select>
+  <div id="apw" style="${a.grund===G_VK?"":"display:none"}">${(()=>{const p=a.pr||priceFor(def);return `<div class="row2">${ufield("ap30","Preis je 30-l-Fass"+NB,p.p30||"","€",'oninput="abSum()"')}${ufield("ap10","Preis je 10-l-Fass"+NB,p.p10||"","€",'oninput="abSum()"')}</div><div class="hint" id="apsum"></div><label class="chk"><input type="checkbox" id="abz" ${a.bez!==false?"checked":""}> Bezahlt</label>`})()}</div>
+  <label for="ak">Kunde</label><input type="text" id="ak" list="kl" value="${esc(a.kunde)}" placeholder="für Verkauf und Leergut-Rückgabe"><datalist id="kl">${kunden().map(k=>`<option value="${esc(k)}">`).join("")}</datalist>
+  <label for="ad">Datum</label><input type="date" id="ad" value="${isoDay(a.ts)}" max="${isoDay(Date.now())}">
+  ${z?`<p class="hint" style="margin:4px 0 0">Abgänge vor der letzten Zählung (${dstr(z.ts)}) ändern den Bestand nicht mehr.</p>`:""}
+  <label for="an">Notiz</label><input type="text" id="an" value="${esc(a.note)}">
+  ${btns("closeSheet()","Speichern",`saveAbgang(${a.id?`'${a.id}'`:"null"})`)}
+  ${a.id?`<button class="btn danger wide" style="margin-top:10px" onclick="if(ok2(this,'Wirklich löschen? Nochmal tippen'))delAbgang('${a.id}')">Abgang löschen</button>`:""}`);$("#a30").oninput=$("#a10").oninput=abSum;abSum()}
+function abPrice(){const p=priceFor($("#as").value);if($("#ap30")){$("#ap30").value=dec(p.p30||"");$("#ap10").value=dec(p.p10||"");abSum()}}
+function abSum(){const el=$("#apsum");if(!el)return;const v=int($("#a30").value)*num($("#ap30").value)+int($("#a10").value)*num($("#ap10").value);el.textContent=v?`Summe ${eur(v)} netto · ${eur(brutto(v))} brutto`:""}
+function saveAbgang(id){
+  const k30=int($("#a30").value),k10=int($("#a10").value);if(k30+k10<=0)return toast("Mindestens ein Fass eintragen");
+  const d=$("#ad").value;if(!d)return toast("Bitte ein Datum wählen");if(d>isoDay(Date.now()))return toast("Datum liegt in der Zukunft");
+  const a=S.abgaenge.find(x=>x.id===id);
+  const ts=a&&isoDay(a.ts)===d?a.ts:(d===isoDay(Date.now())?Date.now():dayTs(d));
+  const o={ts,sorte:$("#as").value,k10,k30,grund:$("#ag").value,kunde:$("#ak").value.trim(),note:$("#an").value.trim(),pr:null,bez:true};
+  if(o.grund===G_VK){const op=a&&a.pr;o.pr={p30:num($("#ap30").value),p10:num($("#ap10").value),c30:op?op.c30:S.fin.c30||0,c10:op?op.c10:S.fin.c10||0};o.bez=$("#abz").checked}
+  if(a)Object.assign(a,o);else S.abgaenge.push({id:uid(),...o});
+  S.abgaenge.sort((x,y)=>y.ts-x.ts);save();closeSheet();render();toast("Abgang gespeichert")}
+function delAbgang(id){S.abgaenge=S.abgaenge.filter(x=>x.id!==id);save();closeSheet();render()}
+
+/* ---------- Fässer: Leergut ---------- */
+function leerView(){
+  const lg=leergut(),vt=stockTot(),tot={k10:lg.sa.k10+lg.sc.k10+vt.k10+lg.ot.k10,k30:lg.sa.k30+lg.sc.k30+vt.k30+lg.ot.k30};
+  const box=(t,o,cls="")=>`<div class="kpi" style="cursor:default"><div class="k">${t}</div><div class="v vs ${cls}">${o.k30} × 30</div><div class="v vs ${cls}" style="margin-top:0">${o.k10} × 10</div></div>`;
+  let h=`<div class="grid2"><button class="btn" onclick="fbSheet('rueck')">Rückgabe</button><button class="btn" onclick="fbSheet('wasch')">Gewaschen</button><button class="btn ghost" onclick="fbSheet('zukauf')">Weitere Buchung</button><button class="btn ghost" onclick="lzSheet()">Leergut zählen</button></div>`;
+  if(!lg.z)h+=`<div class="card" style="border-color:var(--warn)"><b>Leergut einmal zählen</b><div class="hint">Zähle saubere und ungewaschene leere Fässer. Ab dann rechnet die App mit: Abfüllen nimmt saubere Fässer, Rückgaben kommen als ungewaschen zurück, Waschen macht sie wieder sauber.</div></div>`;
+  else h+=`<p class="sub">Letzte Leergut-Zählung: ${dstr(lg.z.ts)}</p>`;
+  h+=`<div class="grid2">${box("Leer · sauber",lg.sa,lg.sa.k10<0||lg.sa.k30<0?"low":"")}${box("Leer · ungewaschen",lg.sc,lg.sc.k10<0||lg.sc.k30<0?"low":"")}${box("Voll im Lager",vt)}${box("Beim Kunden",lg.ot)}</div>`;
+  h+=`<div class="card"><div class="hint">Fasspark gesamt (rechnerisch)</div><div class="tot"><div>${tot.k30}<small>30-l-Fässer</small></div><div>${tot.k10}<small>10-l-Fässer</small></div></div></div>`;
+  const ok=Object.keys(lg.out).sort((a,b)=>a.localeCompare(b,"de"));
+  window._ok=ok;
+  if(ok.length)h+=`<div class="sec">Außenstände pro Kunde</div><div class="card" style="padding:2px 14px">${ok.map((k,i)=>{const o=lg.out[k];return `<button class="lrow" onclick="fbSheet('rueck',window._ok[${i}]==='Ohne Kunde'?'':window._ok[${i}])"><span><b>${esc(k)}</b></span><span class="${o.k10<0||o.k30<0?"low":""}">${desc(o)}</span></button>`}).join("")}</div><p class="hint">Antippen für Rückgabe. Gezählt werden Verkäufe ab ${dshort(S.set.leerStart)}; ältere Außenstände mit „Weitere Buchung → Außenstand erfassen“ nachtragen.</p>`;
+  const mv=S.fbew.slice().sort((a,b)=>b.ts-a.ts).slice(0,30);
+  if(mv.length)h+=`<div class="sec">Buchungen</div><div class="card" style="padding:2px 14px">${mv.map(m=>`<div class="lrow" style="cursor:default"><span><b>${FBT[m.typ]}</b> · ${desc(m)}${m.kunde?`<div class="hint">${esc(m.kunde)}</div>`:""}${m.note?`<div class="hint">${esc(m.note)}</div>`:""}</span><span style="display:flex;align-items:center;gap:4px"><span class="hint">${dshort(m.ts)}</span><button class="x" aria-label="Buchung löschen" onclick="if(ok2(this,'?'))delFb('${m.id}')">×</button></span></div>`).join("")}</div>`;
+  return h}
+function fbSheet(typ,kunde){
+  sheet(`<h2>Leergut buchen</h2>
+  <label for="ft">Art</label><select id="ft" onchange="$('#fkw').style.display=['rueck','verlust','beimk'].includes(this.value)?'':'none'">${Object.entries(FBT).map(([k,n])=>`<option value="${k}" ${k===typ?"selected":""}>${n}</option>`).join("")}</select>
+  <div class="row2">${ifield("f30","30-l-Fässer","")}${ifield("f10","10-l-Fässer","")}</div>
+  <div id="fkw" style="${["rueck","verlust","beimk"].includes(typ)?"":"display:none"}"><label for="fk">Kunde</label><input type="text" id="fk" list="kl2" value="${esc(kunde||"")}"><datalist id="kl2">${kunden().map(k=>`<option value="${esc(k)}">`).join("")}</datalist></div>
+  <label for="fdd">Datum</label><input type="date" id="fdd" value="${isoDay(Date.now())}" max="${isoDay(Date.now())}">
+  <label for="fno">Notiz</label><input type="text" id="fno">
+  <p class="hint">Rückgabe: vom Kunden zurück, ungewaschen. Gewaschen: ungewaschen → sauber. Neue Fässer kommen sauber dazu. Ausgemustert verlässt den Fasspark.</p>
+  ${btns("closeSheet()","Buchen","saveFb()")}`)}
+function saveFb(){const typ=$("#ft").value,k30=int($("#f30").value),k10=int($("#f10").value),d=$("#fdd").value;
+  if(k30+k10<=0)return toast("Mindestens ein Fass eintragen");if(!d)return toast("Bitte ein Datum wählen");
+  const kunde=["rueck","verlust","beimk"].includes(typ)?$("#fk").value.trim():"";if(typ==="wasch")chemBook("jeFass",k30+k10,`Fasswäsche ${k30+k10} Fässer`);
+  S.fbew.push({id:uid(),ts:d===isoDay(Date.now())?Date.now():dayTs(d),typ,k10,k30,kunde,note:$("#fno").value.trim()});save();closeSheet();render();toast(FBT[typ]+" gebucht")}
+function delFb(id){S.fbew=S.fbew.filter(x=>x.id!==id);save();render()}
+function lzSheet(){const lg=leergut();
+  sheet(`<h2>Leergut zählen</h2><p class="hint">Gezählte leere Fässer im Betrieb. Vorgabe ist der rechnerische Stand.</p>
+  <div class="card"><div class="tname">Sauber</div><div class="row2">${ifield("ls30","30-l-Fässer",Math.max(0,lg.sa.k30))}${ifield("ls10","10-l-Fässer",Math.max(0,lg.sa.k10))}</div></div>
+  <div class="card"><div class="tname">Ungewaschen</div><div class="row2">${ifield("lc30","30-l-Fässer",Math.max(0,lg.sc.k30))}${ifield("lc10","10-l-Fässer",Math.max(0,lg.sc.k10))}</div></div>
+  ${btns("closeSheet()","Zählung speichern","saveLz()")}`)}
+function saveLz(){S.lzaehl.unshift({id:uid(),ts:Date.now(),sa:{k30:int($("#ls30").value),k10:int($("#ls10").value)},sc:{k30:int($("#lc30").value),k10:int($("#lc10").value)}});save();closeSheet();render();toast("Leergut gezählt")}
+
+/* ---------- Mehr: Rechner ---------- */
+const cv=(c,k,d)=>S.calc[c]&&S.calc[c][k]!=null?S.calc[c][k]:d;
+const ci=(c,k,label,d,unit)=>`<div><label for="c_${k}">${label}</label><div class="unit"><input type="text" inputmode="decimal" id="c_${k}" data-k="${k}" value="${esc(dec(cv(c,k,d)))}" oninput="calcRun()"><span>${unit}</span></div></div>`;
+const res=(l,v)=>`<div class="res"><small>${l}</small><b>${v}</b></div>`;
+const resg=(...a)=>`<div class="resg">${a.join("")}</div>`;
+const cc=(t,h)=>`<div class="card"><div class="tname" style="margin-bottom:2px">${t}</div>${h}</div>`;
+const r2c=(a,b)=>`<div class="row2">${a}${b}</div>`;
+const CALCS=[
+{id:"co2",b:"CO₂",n:"CO₂-Gehalt & Spundung",d:"Gehalt aus Druck und Temperatur, nötiger Spundungsdruck",
+ ui:c=>cc("CO₂-Gehalt im Tank",r2c(ci(c,"t","Temperatur",2,"°C"),ci(c,"p","Druck (Überdruck)",1,"bar"))+'<div id="r_a"></div>')+cc("Spundungsdruck für Ziel-CO₂",r2c(ci(c,"z","Ziel-CO₂",5,"g/l"),ci(c,"t2","Temperatur",8,"°C"))+'<div id="r_b"></div>'),
+ run:g=>{const c=co2(g("t"),g("p")),p=pFor(g("t2"),g("z")),T=[-1,0,2,4,6,8,10,12,15,18,20];
+  return{a:resg(res("CO₂-Gehalt",f2(c)+" g/l"),res("Volumen",f2(c/1.96)+" Vol")),
+   b:resg(res("Überdruck",p<0?"drucklos":f2(p)+" bar"),res("Absolutdruck",f2(Math.max(0,p)+1.013)+" bar"))+`<table class="tbl" style="margin-top:12px"><tr><th>Temperatur</th><th>Überdruck für ${f(g("z"),2)} g/l</th></tr>${T.map(t=>{const x=pFor(t,g("z"));return `<tr><td>${t} °C</td><td>${x<0?"drucklos":f2(x)+" bar"}</td></tr>`}).join("")}</table>`}}},
+{id:"alk",b:"%",n:"Alkohol & Vergärungsgrad",d:"Aus Stammwürze und scheinbarem Restextrakt",
+ ui:c=>cc("Eingaben",r2c(ci(c,"e0","Stammwürze",12,"°P"),ci(c,"es","Restextrakt scheinbar",2.5,"°P"))+'<div id="r_a"></div>'),
+ run:g=>{const a=alk(g("e0"),g("es"));return{a:resg(res("Alkohol",f2(a.Av)+" % vol"),res("Alkohol",f2(a.Ag)+" % mas"),res("Vergärungsgrad scheinb.",f(a.Vs)+" %"),res("Vergärungsgrad wirkl.",f(a.Vw)+" %"),res("Extrakt wirklich",f2(a.Ew)+" °P"),res("Dichte Bier",f(sgP(g("es")),4)))+`<p class="hint">Nach Balling. Richtwerte, keine amtliche Analyse.</p>`}}},
+{id:"plato",b:"°P",n:"Plato ↔ Dichte",d:"Umrechnung °P in spezifisches Gewicht und zurück",
+ ui:c=>cc("°P → Dichte",ci(c,"p","Extrakt",12,"°P")+'<div id="r_a"></div>')+cc("Dichte → °P",ci(c,"sg","Spezifisches Gewicht",1.048,"")+'<div id="r_b"></div>'),
+ run:g=>({a:resg(res("Dichte (SG)",f(sgP(g("p")),4)),res("Oechsle",f((sgP(g("p"))-1)*1000,1)+" °Oe")),b:resg(res("Extrakt",f2(pSg(g("sg")))+" °P"),res("Oechsle",f((g("sg")-1)*1000,1)+" °Oe"))})},
+{id:"vers",b:"⇄",n:"Verdünnen & Verschneiden",d:"Wasserzugabe auf Ziel-Stammwürze, Mischung zweier Partien",
+ ui:c=>cc("Verdünnen",ci(c,"v","Menge",20,"hl")+r2c(ci(c,"p1","Ist",13,"°P"),ci(c,"p2","Ziel",11.6,"°P"))+'<div id="r_a"></div>')+cc("Mischen",r2c(ci(c,"m1","Partie 1",10,"hl"),ci(c,"q1","Stammwürze 1",12,"°P"))+r2c(ci(c,"m2","Partie 2",5,"hl"),ci(c,"q2","Stammwürze 2",11,"°P"))+'<div id="r_b"></div>'),
+ run:g=>{const V=g("v"),P1=g("p1"),P2=g("p2"),V2=P2>0?V*sgP(P1)*P1/(sgP(P2)*P2):0;
+  const m1=g("m1"),m2=g("m2"),q1=g("q1"),q2=g("q2"),ma=m1*sgP(q1)+m2*sgP(q2),pm=ma?(m1*sgP(q1)*q1+m2*sgP(q2)*q2)/ma:0;
+  return{a:P2>P1?`<p class="low">Ziel liegt über dem Ist – mit Wasser nicht erreichbar.</p>`:resg(res("Wasserzugabe",f2(V2-V)+" hl"),res("Endmenge",f2(V2)+" hl")),b:resg(res("Stammwürze Mischung",f2(pm)+" °P"),res("Gesamtmenge",f2(m1+m2)+" hl"))}}},
+{id:"speise",b:"↑",n:"Nachgärung & Speise",d:"Zucker oder Speise für Ziel-CO₂ in Flasche oder Fass",
+ ui:c=>cc("Eingaben",ci(c,"v","Biermenge",20,"hl")+r2c(ci(c,"t","Temperatur Jungbier",10,"°C"),ci(c,"z","Ziel-CO₂",5.2,"g/l"))+r2c(ci(c,"ps","Speise-Extrakt",12,"°P"),ci(c,"evg","Endvergärungsgrad",80,"%"))+'<div id="r_a"></div>'),
+ run:g=>{const L=g("v")*100,rest=co2(g("t"),0),d=Math.max(0,g("z")-rest),cs=g("ps")*10*sgP(g("ps"))*g("evg")/100*0.463,x=cs>d?L*d/(cs-d):0;
+  return{a:resg(res("Rest-CO₂ drucklos",f2(rest)+" g/l"),res("Fehlende CO₂",f2(d)+" g/l"),res("Saccharose",f2(d*L/0.51/1000)+" kg"),res("Glukose",f2(d*L/0.489/1000)+" kg"),res("oder Speise",f2(x/100)+" hl"),res("Speise je hl",f(x/(L/100),1)+" l"))+`<p class="hint">Rest-CO₂ = Sättigung bei der Temperatur ohne Überdruck. Speise: 0,463 g CO₂ je g vergorenem Extrakt.</p>`}}},
+{id:"ibu",b:"IBU",n:"Bittere (IBU)",d:"Bittereinheiten aus Hopfengaben nach Tinseth",
+ ui:c=>cc("Würze",r2c(ci(c,"v","Ausschlagmenge",20,"hl"),ci(c,"p","Stammwürze",12,"°P")))+[1,2,3].map(i=>cc("Hopfengabe "+i,`<div class="row2" style="grid-template-columns:1fr 1fr 1fr">${ci(c,"k"+i,"Menge",i===1?2:"","kg")}${ci(c,"a"+i,"Alpha",i===1?5.5:"","%")}${ci(c,"m"+i,"Kochzeit",i===1?70:"","min")}</div>`)).join("")+'<div id="r_a"></div>',
+ run:g=>{const L=g("v")*100,sg=sgP(g("p")),big=1.65*Math.pow(0.000125,sg-1);let tot=0;const parts=[1,2,3].map(i=>{const kg=g("k"+i);if(!kg||!L)return 0;const u=big*(1-Math.exp(-0.04*g("m"+i)))/4.15,ibu=u*(g("a"+i)/100*kg*1e6)/L;tot+=ibu;return ibu});
+  return{a:cc("Ergebnis",resg(res("Bittere gesamt",f(tot,1)+" IBU"),res("je Gabe",parts.map(x=>f(x,1)).join(" / ")))+`<p class="hint">Formel nach Tinseth. In großen Sudwerken ist die Ausbeute oft niedriger – an eigene Messwerte anpassen.</p>`)}}},
+{id:"sha",b:"SHA",n:"Sudhausausbeute",d:"Aus Schüttung, Ausschlagmenge und Stammwürze",
+ ui:c=>cc("Eingaben",ci(c,"s","Schüttung",360,"kg")+r2c(ci(c,"v","Ausschlagwürze (heiß)",22,"hl"),ci(c,"p","Stammwürze",12,"°P"))+'<div id="r_a"></div>'),
+ run:g=>{const ex=g("v")*100*0.96*sgP(g("p"))*g("p")/100;return{a:resg(res("Sudhausausbeute",g("s")?f(ex/g("s")*100,1)+" %":"–"),res("Extrakt",f(ex,1)+" kg"))+`<p class="hint">Mit Kontraktionsfaktor 0,96 für heiße Würze.</p>`}}},
+{id:"temp",b:"°C",n:"Mischtemperatur",d:"Wasser mischen, Menge für Zieltemperatur",
+ ui:c=>cc("Mischen",r2c(ci(c,"m1","Menge 1",500,"l"),ci(c,"t1","Temperatur 1",12,"°C"))+r2c(ci(c,"m2","Menge 2",300,"l"),ci(c,"t2","Temperatur 2",80,"°C"))+'<div id="r_a"></div>')+cc("Heißwasser für Zieltemperatur",r2c(ci(c,"n1","Vorhanden",1000,"l"),ci(c,"u1","bei",15,"°C"))+r2c(ci(c,"u2","Heißwasser",85,"°C"),ci(c,"z","Ziel",45,"°C"))+'<div id="r_b"></div>'),
+ run:g=>{const m=g("m1")+g("m2"),T=m?(g("m1")*g("t1")+g("m2")*g("t2"))/m:0,d=g("u2")-g("z"),x=d>0?g("n1")*(g("z")-g("u1"))/d:0;
+  return{a:resg(res("Mischtemperatur",f(T,1)+" °C"),res("Gesamt",f(m,0)+" l")),b:d<=0||g("z")<g("u1")?`<p class="low">Ziel muss zwischen den beiden Temperaturen liegen.</p>`:resg(res("Heißwasser",f(x,0)+" l"),res("Gesamt",f(g("n1")+x,0)+" l"))}}},
+{id:"fass",b:"30",n:"Fässer & Hektoliter",d:"Wie viele Fässer aus einer Menge, und zurück",
+ ui:c=>cc("Menge → Fässer",ci(c,"v","Menge",4.7,"hl")+'<div id="r_a"></div>')+cc("Fässer → Menge",r2c(ci(c,"n30","30-l-Fässer",10,"Stk"),ci(c,"n10","10-l-Fässer",5,"Stk"))+'<div id="r_b"></div>'),
+ run:g=>{const L=g("v")*100,a=Math.floor(L/30),b=Math.floor((L-a*30)/10),r=L-a*30-b*10;
+  return{a:resg(res("Gemischt",`${a} × 30 + ${b} × 10`),res("Rest",f(r,1)+" l"),res("Nur 30 l",Math.floor(L/30)+" Fässer"),res("Nur 10 l",Math.floor(L/10)+" Fässer")),b:resg(res("Menge",hl(g("n30")*30+g("n10")*10)+" hl"),res("Gläser à 0,5 l",f((g("n30")*30+g("n10")*10)*2,0)))}}},
+{id:"steuer",b:"€",n:"Biersteuer",d:"Steuer für eine Menge bei gegebener Stammwürze",
+ ui:c=>cc("Eingaben",r2c(ci(c,"v","Menge",100,"hl"),ci(c,"p","Stammwürze",12,"°P"))+`<p class="hint">Steuersatz aus den Einstellungen: ${f(S.set.steuer,4)} € je hl und °P${S.set.abrunden?", Nachkommastellen der Stammwürze bleiben unberücksichtigt":""}.</p><div id="r_a"></div>`),
+ run:g=>{const s=steuer(g("v")*100,g("p"));return{a:resg(res("Biersteuer",eur(s)),res("je hl",eur(g("v")?s/g("v"):0)))}}}];
+function rechnerView(){
+  const c=CALCS.find(x=>x.id===R.x);
+  if(c)return `<button class="btn ghost sm" style="margin-bottom:12px" onclick="go('mehr/rechner')">‹ Alle Rechner</button><h1 style="font-size:26px;margin:0 0 4px">${c.n}</h1><p class="sub">${c.d}</p><div id="calc">${c.ui(c.id)}</div>`;
+  return CALCS.map(x=>`<button class="card calc" onclick="go('mehr/rechner/${x.id}')"><span class="ic">${x.b}</span><span><span class="tname" style="display:block;font-size:20px">${x.n}</span><span class="hint">${x.d}</span></span></button>`).join("")}
+function calcRun(){const c=CALCS.find(x=>x.id===R.x);if(!c)return;const v={};document.querySelectorAll("#calc [data-k]").forEach(i=>v[i.dataset.k]=i.value);S.calc[c.id]=v;saveSoon();
+  let o;try{o=c.run(k=>num(v[k]))}catch(e){o={}}for(const k in o){const el=$("#r_"+k);if(el)el.innerHTML=o[k]}}
+
+/* ---------- Mehr: Berichte ---------- */
+let BR="abf";
+function reportData(y,m,basis){
+  const by={},row=k=>by[k]=by[k]||{k10:0,k30:0,l:0,loss:0,hg:0,pl:0,st:0,fn:{}},afn=(r,x)=>{if(x.fl){const nm=flName(x.fl);r.fn[nm]=(r.fn[nm]||0)+x.fl.n}};
+  if(basis==="abf")S.log.forEach(e=>{if(!inMonth(e.ts,y,m))return;const r=row(sk(e.sorte));afn(r,e);r.k10+=e.k10;r.k30+=e.k30;r.l+=e.l;r.loss+=e.loss||0;if(e.plato){r.hg+=e.l/100*e.plato;r.pl+=e.l;r.st+=steuer(e.l,e.plato)}});
+  else S.abgaenge.forEach(a=>{if(!inMonth(a.ts,y,m)||G_FREI.includes(a.grund))return;const k=sk(a.sorte),p=platoOf(k),l=litOf(a),r=row(k);afn(r,a);r.k10+=a.k10;r.k30+=a.k30;r.l+=l;if(p){r.hg+=l/100*p;r.pl+=l;r.st+=steuer(l,p)}});
+  return by}
+function berichteView(){
+  const by=reportData(M.y,M.m,BR),ks=Object.keys(by).sort((a,b)=>a.localeCompare(b,"de"));
+  let h=`<div class="chips"><button class="chip sm ${BR==="abf"?"on":""}" onclick="BR='abf';render()">Nach Abfüllungen</button><button class="chip sm ${BR==="abg"?"on":""}" onclick="BR='abg';render()">Nach Abgängen</button></div>`+monthNav();
+  if(BR==="abg")h+=`<p class="hint">Abgänge ohne Haustrunk und Schwund. Stammwürze aus der Sorte.</p>`;
+  if(!ks.length)h+=empty(`Keine ${BR==="abf"?"Abfüllungen":"Abgänge"} in diesem Monat.`);
+  else{const T={k10:0,k30:0,l:0,loss:0,hg:0,st:0};
+    ks.forEach(k=>{const r=by[k];for(const x in T)T[x]+=r[x];
+      h+=`<div class="card"><div class="erow"><div class="tname">${esc(k)}</div><b>${eur(r.st)}</b></div><div class="num">${hl(r.l)} <small>hl</small></div><div>${desc(r)}</div>${r.loss?`<div class="hint">Verlust ${hl(r.loss)} hl</div>`:""}${r.pl?`<div class="hint">Ø ${f(r.hg/(r.pl/100),2)} °P · ${f(r.hg)} hl-Grad${r.pl<r.l?" (nicht überall Stammwürze erfasst)":""}</div>`:`<div class="low">Keine Stammwürze erfasst</div>`}</div>`});
+    h+=`<div class="card"><div class="hint">Summe ${MN[M.m]}</div><div class="tot"><div>${hl(T.l)}<small>hl</small></div><div>${T.k30}<small>30-l-Fässer</small></div><div>${T.k10}<small>10-l-Fässer</small></div></div><div class="tot" style="margin-top:12px"><div>${f(T.hg)}<small>hl-Grad</small></div><div>${eur(T.st)}<small>Biersteuer (geschätzt)</small></div></div>${T.loss?`<div class="hint" style="margin-top:6px">Verlust ${hl(T.loss)} hl</div>`:""}
+    <div class="row2" style="margin-top:12px"><button class="btn" onclick="copyMonth()">Bericht kopieren</button><button class="btn ghost" onclick="csvMonth()">CSV-Datei</button></div></div>`}
+  const ym=MN.map((_,m)=>Object.values(reportData(M.y,m,BR)).reduce((a,r)=>a+r.l,0)),mx=Math.max(...ym,1),ysum=ym.reduce((a,b)=>a+b,0);
+  h+=`<div class="sec">Jahr ${M.y}</div><div class="card"><div class="erow"><span class="hint">hl pro Monat</span><b>${hl(ysum)} hl</b></div><div class="bars">${ym.map((l,m)=>`<div class="${m===M.m?"cur":""}" style="height:${l/mx*100}%" title="${MN[m]}: ${hl(l)} hl" onclick="M.m=${m};render()"></div>`).join("")}</div><div class="blab">${MS.map(x=>`<span>${x[0]}</span>`).join("")}</div></div>`;
+  h+=`<p class="hint">Die Steuer ist eine Schätzung mit dem Satz aus „Daten“. Maßgeblich ist die Steueranmeldung beim Zoll.</p>`;
+  return h}
+function copyMonth(){
+  const by=reportData(M.y,M.m,BR),ks=Object.keys(by).sort((a,b)=>a.localeCompare(b,"de"));
+  let tx=`${BR==="abf"?"Abfüllung":"Abgänge"} ${MN[M.m]} ${M.y}${S.set.name?" – "+S.set.name:""}\n`+ks.map(k=>{const r=by[k];return `${k}: ${hl(r.l)} hl (${desc(r)})`+(r.loss?`, Verlust ${hl(r.loss)} hl`:"")+(r.pl?`, Ø ${f(r.hg/(r.pl/100),2)} °P, ${f(r.hg)} hl-Grad, Steuer ${eur(r.st)}`:"")}).join("\n");
+  tx+="\nSumme: "+hl(ks.reduce((a,k)=>a+by[k].l,0))+" hl, Biersteuer ca. "+eur(ks.reduce((a,k)=>a+by[k].st,0));
+  copyText(tx,"Monatsbericht")}
+function download(name,text,mime){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+function csvMonth(){
+  const q=s=>'"'+String(s??"").replace(/"/g,'""')+'"',n=x=>String(x).replace(".",",");let rows;
+  if(BR==="abf")rows=[["Datum","Uhrzeit","Tank","Sorte","Stammwürze °P","30-l-Fässer","10-l-Fässer","Flaschen","Flaschentyp","MHD","hl","Verlust hl","Biersteuer €","Notiz"]].concat(S.log.filter(e=>inMonth(e.ts,M.y,M.m)).slice().reverse().map(e=>[isoDay(e.ts),tstr(e.ts),e.tname,sk(e.sorte),n(e.plato||""),e.k30,e.k10,e.fl?e.fl.n:"",e.fl?flName(e.fl):"",e.mhd||"",n(e.l/100),n((e.loss||0)/100),n(e.plato?steuer(e.l,e.plato).toFixed(2):""),e.note]));
+  else rows=[["Datum","Sorte","Grund","Kunde","30-l-Fässer","10-l-Fässer","Flaschen","Flaschentyp","hl","Notiz"]].concat(S.abgaenge.filter(a=>inMonth(a.ts,M.y,M.m)).slice().reverse().map(a=>[isoDay(a.ts),sk(a.sorte),a.grund,a.kunde,a.k30,a.k10,a.fl?a.fl.n:"",a.fl?flName(a.fl):"",n(litOf(a)/100),a.note]));
+  download(`braupilot-${BR==="abf"?"abfuellung":"abgaenge"}-${M.y}-${String(M.m+1).padStart(2,"0")}.csv`,"\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv")}
+
+/* ---------- Mehr: Finanzen ---------- */
+const sortBy=n=>S.sorten.find(x=>x.name.toLowerCase()===String(n).toLowerCase());
+function priceFor(n){const so=sortBy(n),o=(so&&S.fin.sorten[so.id])||{};return{p30:o.p30||S.fin.p30||0,p10:o.p10||S.fin.p10||0}}
+function hkHl(n){const so=sortBy(n),o=(so&&S.fin.sorten[so.id])||{};if(o.hk)return o.hk;const k=rezKosten(so);return k&&k.k?k.k/(so.rezept.l/100):0}
+function apr(a){if(a.fl)return a.pr||{p:priceForFl(sk(a.sorte),a.fl.typ),c:(flT(a.fl.typ)||{}).c||0};return a.pr||{...priceFor(sk(a.sorte)),c30:S.fin.c30||0,c10:S.fin.c10||0}}
+const arev=a=>{const p=apr(a);return a.fl?a.fl.n*(p.p||0):a.k30*p.p30+a.k10*p.p10};
+const brutto=n=>n*(1+(S.fin.mwst||0)/100);
+let FN="m";
+function finRange(){if(FN==="m")return[new Date(M.y,M.m,1).getTime(),new Date(M.y,M.m+1,1).getTime(),1];const n=new Date();return[new Date(M.y,0,1).getTime(),new Date(M.y+1,0,1).getTime(),M.y===n.getFullYear()?n.getMonth()+1:M.y<n.getFullYear()?12:0]}
+function finData(from,to,months){
+  const d={rev:0,geb:0,ware:0,st:0,eig:0,verl:0,k30:0,k10:0,l:0,sorte:{},kunde:{},noHk:new Set(),noP:0,einkauf:0,fln:0,g:{}};
+  const inR=ts=>ts>=from&&ts<to;
+  S.abgaenge.forEach(a=>{if(!inR(a.ts))return;const n=sk(a.sorte),L=litOf(a),hk=hkHl(n),w=L/100*hk,tx=G_FREI.includes(a.grund)?0:steuer(L,platoOf(n));
+    if(!hk)d.noHk.add(n);
+    if(a.grund===G_VK){const p=apr(a),rv=arev(a),gb=a.fl?a.fl.n*(p.c||0):a.k30*(p.c30||0)+a.k10*(p.c10||0);if(!rv)d.noP++;
+      d.rev+=rv;d.geb+=gb;d.ware+=w;d.st+=tx;d.k30+=a.k30;d.k10+=a.k10;d.l+=L;
+      const gg=(k,nn,r)=>{if(!nn)return;const o=d.g[k]=d.g[k]||{n:0,rev:0};o.n+=nn;o.rev+=r};
+      if(a.fl){d.fln+=a.fl.n;gg(flName(a.fl)+" Flasche",a.fl.n,rv)}else{gg("30 l Fass",a.k30,a.k30*p.p30);gg("10 l Fass",a.k10,a.k10*p.p10)}
+      const s=d.sorte[n]=d.sorte[n]||{rev:0,cost:0,k30:0,k10:0,l:0,fn:{}};s.rev+=rv;s.cost+=gb+w+tx;s.k30+=a.k30;s.k10+=a.k10;s.l+=L;if(a.fl){const nm=flName(a.fl);s.fn[nm]=(s.fn[nm]||0)+a.fl.n}
+      const kn=a.kunde||"Ohne Kunde",ku=d.kunde[kn]=d.kunde[kn]||{rev:0,n:0};ku.rev+=rv;ku.n+=a.k30+a.k10}
+    else d.eig+=w+tx});
+  S.log.forEach(e=>{if(inR(e.ts)&&e.loss)d.verl+=e.loss/100*hkHl(sk(e.sorte))});
+  S.rbew.forEach(m=>{if(inR(m.ts)&&m.typ==="zu"){const r=S.rohstoffe.find(x=>x.id===m.rid);if(r&&r.preis)d.einkauf+=m.menge*r.preis}});
+  d.db=d.rev-d.geb-d.ware-d.st;d.fix=S.fin.fix.reduce((a,x)=>a+(+x.betrag||0),0)*months;d.erg=d.db-d.eig-d.verl-d.fix;
+  return d}
+function offen(){const o={};S.abgaenge.forEach(a=>{if(a.grund===G_VK&&a.bez===false){const k=a.kunde||"Ohne Kunde",r=o[k]=o[k]||{sum:0,list:[]};r.sum+=arev(a);r.list.push(a)}});return o}
+const pct=(a,b)=>b?f(a/b*100,1)+" %":"–";
+function finView(){
+  const [from,to,mo]=finRange(),d=finData(from,to,mo),op=offen(),opS=Object.values(op).reduce((a,r)=>a+r.sum,0),noPrice=!S.fin.p30&&!S.fin.p10;
+  let h=`<div class="bar"><div class="chips" style="margin:0"><button class="chip sm ${FN==="m"?"on":""}" onclick="FN='m';render()">Monat</button><button class="chip sm ${FN==="y"?"on":""}" onclick="FN='y';render()">Jahr</button></div><button class="btn sm" onclick="prSheet()">Preise & Kosten</button></div>`;
+  h+=FN==="m"?monthNav():`<div class="card"><div class="erow" style="align-items:center"><button class="btn ghost sm" onclick="M.y--;render()" aria-label="Vorjahr">‹</button><div class="day" style="margin:0">${M.y}</div><button class="btn ghost sm" onclick="M.y++;render()" aria-label="Folgejahr">›</button></div></div>`;
+  if(noPrice)h+=`<div class="card" style="border-color:var(--warn)"><b>Noch keine Verkaufspreise</b><div class="hint">Leg unter „Preise & Kosten“ Preise und Kosten je Gebinde fest. Umsätze entstehen aus Abgängen mit dem Grund „Verkauf / Lieferung“.</div><button class="btn sm" style="margin-top:8px" onclick="prSheet()">Preise festlegen</button></div>`;
+  h+=`<div class="grid2"><div class="kpi" style="cursor:default"><div class="k">Umsatz netto</div><div class="v">${eur(d.rev)}</div><div class="s">brutto ${eur(brutto(d.rev))}</div></div>
+  <div class="kpi" style="cursor:default"><div class="k">Deckungsbeitrag</div><div class="v ${d.db<0?"low":""}">${eur(d.db)}</div><div class="s">Marge ${pct(d.db,d.rev)}</div></div>
+  <div class="kpi" style="cursor:default"><div class="k">Ergebnis</div><div class="v ${d.erg<0?"low":""}">${eur(d.erg)}</div><div class="s">nach Fixkosten</div></div>
+  <button class="kpi" onclick="document.getElementById('opn')?.scrollIntoView({behavior:'smooth'})"><div class="k">Offene Forderungen</div><div class="v ${opS?"low":""}">${eur(brutto(opS))}</div><div class="s">brutto · ${Object.keys(op).length} Kunde${Object.keys(op).length===1?"":"n"}</div></button></div>`;
+  const row=(l,v,cls="",b)=>`<tr${b?' style="font-weight:700"':""}><td>${l}</td><td class="${cls}">${v}</td></tr>`;
+  h+=`<div class="card"><div class="tname">Rechnung ${FN==="m"?MN[M.m]+" "+M.y:M.y}</div><table class="tbl" style="margin-top:6px">
+  ${row("Umsatz netto",eur(d.rev),"",1)}${row(`${d.k30} × 30 l · ${d.k10} × 10 l${d.fln?` · ${f(d.fln,0)} Fl.`:""} · ${hl(d.l)} hl`,d.l?eur(d.rev/(d.l/100))+" / hl":"","hint")}
+  ${row("− Gebinde- und Flaschenkosten",eur(-d.geb))}${row("− Wareneinsatz (Herstellkosten)",eur(-d.ware))}${row("− Biersteuer auf Verkäufe",eur(-d.st))}
+  ${row("= Deckungsbeitrag",eur(d.db),d.db<0?"low":"",1)}
+  ${row("− Eigenverbrauch, Haustrunk, Schwund",eur(-d.eig))}${row("− Abfüllverluste",eur(-d.verl))}${row(`− Fixkosten${FN==="y"&&mo<12?` (${mo} Monate)`:""}`,eur(-d.fix))}
+  ${row("= Ergebnis",eur(d.erg),d.erg<0?"low":"good",1)}</table>
+  ${d.noHk.size?`<p class="hint">Ohne Herstellkosten: ${[...d.noHk].map(esc).join(", ")} – Rezept mit Rohstoffpreisen oder Herstellkosten je hl hinterlegen.</p>`:""}${d.noP?`<p class="low" style="font-size:14px">${d.noP} Verkäufe ohne Preis</p>`:""}</div>`;
+  const ks=Object.keys(d.sorte).sort((a,b)=>d.sorte[b].rev-d.sorte[a].rev);
+  if(ks.length){h+=`<div class="sec">Nach Sorte</div>`;ks.forEach(k=>{const s=d.sorte[k],so=sortBy(k),db=s.rev-s.cost;
+    h+=`<div class="card"><div class="erow"><div class="tname"><i class="cdot" style="background:${so?so.color:"#999"}"></i>${esc(k)}</div><b>${eur(s.rev)}</b></div>
+    <div style="height:8px;background:var(--well);border-radius:4px;margin:8px 0"><div style="height:8px;border-radius:4px;background:var(--acc);width:${d.rev?s.rev/d.rev*100:0}%"></div></div>
+    <div class="hint">${pct(s.rev,d.rev)} vom Umsatz · ${desc(s)} · ${hl(s.l)} hl · ${s.l?eur(s.rev/(s.l/100)):"–"}/hl</div>
+    <div class="hint">Deckungsbeitrag <b class="${db<0?"low":""}">${eur(db)}</b> · Marge ${pct(db,s.rev)}</div></div>`})}
+  if(Object.keys(d.g).length)h+=`<div class="sec">Nach Gebinde</div><div class="card"><table class="tbl"><tr><th>Gebinde</th><th>Stück</th><th>Umsatz</th><th>Ø je Stück</th></tr>${Object.entries(d.g).map(([n,g])=>`<tr><td>${n}</td><td>${g.n}</td><td>${eur(g.rev)}</td><td>${g.n?eur(g.rev/g.n):"–"}</td></tr>`).join("")}</table></div>`;
+  const kk=Object.keys(d.kunde).sort((a,b)=>d.kunde[b].rev-d.kunde[a].rev);
+  if(kk.length)h+=`<div class="sec">Nach Kunde</div><div class="card" style="padding:2px 14px">${kk.slice(0,15).map(k=>`<div class="lrow" style="cursor:default"><span><b>${esc(k)}</b> <span class="hint">${d.kunde[k].n} Fässer</span></span><span>${eur(d.kunde[k].rev)} <span class="hint">${pct(d.kunde[k].rev,d.rev)}</span></span></div>`).join("")}</div>`;
+  if(FN==="y"){const ms=MN.map((_,m)=>finData(new Date(M.y,m,1).getTime(),new Date(M.y,m+1,1).getTime(),1)),mx=Math.max(...ms.map(x=>x.rev),1);
+    h+=`<div class="sec">Umsatz pro Monat</div><div class="card"><div class="hint" id="fbcap">Balken antippen für Werte</div><div class="bars">${ms.map((x,m)=>`<div style="height:${x.rev/mx*100}%" onclick="$('#fbcap').textContent='${MN[m]}: Umsatz ${eur(x.rev)} · DB ${eur(x.db)}'"></div>`).join("")}</div><div class="blab">${MS.map(x=>`<span>${x[0]}</span>`).join("")}</div></div>`}
+  h+=`<div class="sec" id="opn">Offene Forderungen</div>`;
+  const ok=Object.keys(op).sort((a,b)=>op[b].sum-op[a].sum);
+  h+=ok.length?`<div class="card" style="padding:2px 14px">${ok.map((k,i)=>`<button class="lrow" onclick="opSheet(${i})"><span><b>${esc(k)}</b> <span class="hint">${op[k].list.length} Lieferung${op[k].list.length>1?"en":""} · seit ${dshort(Math.min(...op[k].list.map(a=>a.ts)))}</span></span><span class="low">${eur(brutto(op[k].sum))}</span></button>`).join("")}</div><p class="hint">Beträge brutto inkl. ${f(S.fin.mwst)} % MwSt. Antippen zum Abhaken.</p>`:`<p class="hint">Keine offenen Forderungen. Verkäufe ohne Haken bei „Bezahlt“ erscheinen hier.</p>`;
+  window._opk=ok;
+  const vt=stock();let vv=0,vk=0;Object.keys(vt).forEach(k=>{const p=priceFor(k),r=vt[k];if(r.k30>0||r.k10>0){const n30=Math.max(0,r.k30),n10=Math.max(0,r.k10);vv+=n30*p.p30+n10*p.p10;vk+=(n30*30+n10*10)/100*hkHl(k)}});
+  let rw=0,mw=0;S.rohstoffe.forEach(r=>{const b=rbest(r.id);if(r.preis&&b>0){if(isMat(r))mw+=b*r.preis;else rw+=b*r.preis}});
+  let fv=0,fk=0;Object.entries(fstock()).forEach(([k,n])=>{if(n<=0)return;const [so,t]=k.split("|"),ty=flT(t);fv+=n*priceForFl(so,t);fk+=n*(ty?ty.l:0)/100*hkHl(so)});
+  const lg=leergut(),pf=lg.ot.k30*(S.fin.pf30||0)+lg.ot.k10*(S.fin.pf10||0);
+  h+=`<div class="sec">Werte heute</div><div class="card" style="padding:2px 14px">
+  <div class="lrow" style="cursor:default"><span>Vollgut zu Verkaufspreisen</span><b>${eur(vv)}</b></div>
+  <div class="lrow" style="cursor:default"><span>Vollgut zu Herstellkosten</span><b>${eur(vk)}</b></div>
+  ${fv||fk?`<div class="lrow" style="cursor:default"><span>Flaschen zu Verkaufspreisen</span><b>${eur(fv)}</b></div>`:""}
+  <div class="lrow" style="cursor:default"><span>Rohstofflager</span><b>${eur(rw)}</b></div>
+  <div class="lrow" style="cursor:default"><span>Materiallager</span><b>${eur(mw)}</b></div>
+  <div class="lrow" style="cursor:default"><span>Fasspfand beim Kunden <span class="hint">${lg.ot.k30} × 30, ${lg.ot.k10} × 10</span></span><b>${eur(pf)}</b></div>
+  ${(()=>{let po=0;Object.entries(flOut()).forEach(([k,x])=>{const t=flT(k.split("|")[1]);if(t)po+=pfW(t,x.b,x.c)});let pl=0;S.flTypen.forEach(t=>pl+=pfW(t,Math.max(0,lgB(t)),Math.max(0,lgC(t))));return S.flTypen.length?`<div class="lrow" style="cursor:default"><span>Flaschen- & Kastenpfand beim Kunden</span><b>${eur(po)}</b></div><div class="lrow" style="cursor:default"><span>Pfandwert Leergut im Lager</span><b>${eur(pl)}</b></div>`:""})()}
+  <div class="lrow" style="cursor:default"><span>Rohstoff-Einkäufe im Zeitraum</span><b>${eur(d.einkauf)}</b></div></div>`;
+  h+=`<div class="row2"><button class="btn" onclick="copyFin()">Bericht kopieren</button><button class="btn ghost" onclick="csvFin()">Verkäufe als CSV</button></div><p class="hint">Alle Beträge netto, sofern nicht anders angegeben. Schätzung aus deinen Eingaben – keine Buchhaltung.</p>`;
+  return h}
+function opSheet(i){const k=window._opk[i],r=offen()[k];if(!r)return;
+  sheet(`<h2>Offen: ${esc(k)}</h2><p class="hint" style="margin-top:0">${eur(r.sum)} netto · ${eur(brutto(r.sum))} brutto</p>
+  <div class="card" style="padding:2px 14px">${r.list.sort((a,b)=>a.ts-b.ts).map(a=>`<div class="lrow" style="cursor:default"><span>${dshort(a.ts)} · ${esc(sk(a.sorte))}<div class="hint">${desc(a)} · ${eur(brutto(arev(a)))} brutto</div></span><button class="btn sm" onclick="payA('${a.id}',${i})">Bezahlt</button></div>`).join("")}</div>
+  <button class="btn wide" onclick="payAll(${i})">Alle als bezahlt markieren</button><button class="btn ghost wide" style="margin-top:10px" onclick="closeSheet()">Schließen</button>`)}
+function payA(id,i){const a=S.abgaenge.find(x=>x.id===id);if(a)a.bez=true;save();render();if(offen()[window._opk[i]])opSheet(i);else closeSheet();toast("Als bezahlt markiert")}
+function payAll(i){const k=window._opk[i];S.abgaenge.forEach(a=>{if(a.grund===G_VK&&a.bez===false&&(a.kunde||"Ohne Kunde")===k)a.bez=true});save();closeSheet();render();toast(`${k}: alles bezahlt`)}
+let PRX=null;
+function prSheet(){PRX=JSON.parse(JSON.stringify(S.fin));prRender()}
+function setPX(path,v){const p=path.split(".");let o=PRX;for(let i=0;i<p.length-1;i++){o[p[i]]=o[p[i]]||{};o=o[p[i]]}o[p[p.length-1]]=v}
+function getPX(path){return path.split(".").reduce((o,k)=>o&&o[k],PRX)}
+const pxf=(path,label,unit,ph="")=>`<div><label>${label}</label><div class="unit"><input type="text" inputmode="decimal" value="${esc(dec(getPX(path)||""))}" placeholder="${esc(ph)}" oninput="setPX('${path}',this.value)"><span>${unit}</span></div></div>`;
+function prRender(){
+  const st=document.querySelector(".sheet")?.scrollTop||0;
+  sheet(`<h2>Preise & Kosten</h2><p class="hint" style="margin-top:0">Alle Beträge <b>netto</b>, also ohne Mehrwertsteuer. Brutto rechnet die App selbst. Flaschenpreise und -kosten legst du unter Flaschen → Flaschentypen fest. Neue Verkäufe übernehmen die Preise beim Eintragen – spätere Änderungen verändern alte Verkäufe nicht.</p>
+  ${["30","10"].map(g=>`<div class="card"><div class="tname">${g}-l-Fass</div><div class="row2">${pxf("p"+g,"Verkaufspreis"+NB,"€")}${pxf("c"+g,"Kosten je Füllung"+NB,"€")}</div>${pxf("pf"+g,"Fasspfand"+NB,"€")}</div>`).join("")}
+  <p class="hint">Gebindekosten: alles, was pro abgefülltem Fass anfällt – Reinigung, Dichtungen, Etikett, Abschreibung, Auslieferung.</p>
+  ${pxf("mwst","Mehrwertsteuer","%","19")}
+  ${S.sorten.length?`<div class="sec">Je Sorte (optional)${NB}</div><p class="hint" style="margin-top:0">Leer = Standardpreis. Herstellkosten leer = aus Rezept und Rohstoffpreisen.</p>${S.sorten.slice().sort(byName).map(s=>{const hk=(()=>{const k=rezKosten(s);return k&&k.k?f2(k.k/(s.rezept.l/100)):""})();return `<div class="card"><div class="tname"><i class="cdot" style="background:${s.color}"></i>${esc(s.name)}</div><div class="row2" style="grid-template-columns:1fr 1fr 1fr">${pxf(`sorten.${s.id}.p30`,"30 l","€",dec(PRX.p30||""))}${pxf(`sorten.${s.id}.p10`,"10 l","€",dec(PRX.p10||""))}${pxf(`sorten.${s.id}.hk`,"Herstellk.","€/hl",hk)}</div>${S.flTypen.length?`<div class="row2" style="grid-template-columns:repeat(${Math.min(3,S.flTypen.length)},1fr)">${S.flTypen.map(t=>pxf(`sorten.${s.id}.f_${t.id}`,"Fl. "+esc(t.name),"€",dec(t.p||""))).join("")}</div>`:""}</div>`}).join("")}`:""}
+  <div class="sec">Fixkosten pro Monat${NB}</div>
+  ${PRX.fix.map((x,i)=>`<div class="rz" style="grid-template-columns:1fr 110px 40px"><input type="text" value="${esc(x.name)}" placeholder="z. B. Miete" oninput="PRX.fix[${i}].name=this.value"><div class="unit"><input type="text" inputmode="decimal" value="${esc(dec(x.betrag))}" oninput="PRX.fix[${i}].betrag=this.value"><span>€</span></div><button class="x" aria-label="Position entfernen" onclick="PRX.fix.splice(${i},1);prRender()">×</button></div>`).join("")}
+  <button class="btn ghost sm wide" style="margin-top:8px" onclick="PRX.fix.push({id:uid(),name:'',betrag:''});prRender()">+ Fixkosten-Position</button>
+  <p class="hint">z. B. Miete, Energie-Grundpreis, Personal, Versicherung, Leasing. Fließen ins Ergebnis ein.</p>
+  ${btns("closeSheet()","Speichern","prSave()")}`);
+  const s2=document.querySelector(".sheet");if(s2)s2.scrollTop=st}
+function prSave(){const P=PRX,n=v=>Math.max(0,num(v));
+  const o={p30:n(P.p30),p10:n(P.p10),c30:n(P.c30),c10:n(P.c10),pf30:n(P.pf30),pf10:n(P.pf10),mwst:String(P.mwst??"").trim()===""?19:n(P.mwst),sorten:{},fix:[]};
+  Object.keys(P.sorten||{}).forEach(id=>{if(!S.sorten.some(s=>s.id===id))return;const x=P.sorten[id],y={};["p30","p10","hk",...S.flTypen.map(t=>"f_"+t.id)].forEach(k=>{if(n(x[k]))y[k]=n(x[k])});if(Object.keys(y).length)o.sorten[id]=y});
+  o.fix=(P.fix||[]).filter(x=>String(x.name).trim()||n(x.betrag)).map(x=>({id:x.id||uid(),name:String(x.name).trim()||"Fixkosten",betrag:n(x.betrag)}));
+  S.fin=o;save();closeSheet();render();toast("Preise & Kosten gespeichert")}
+function copyFin(){const [from,to,mo]=finRange(),d=finData(from,to,mo),per=FN==="m"?MN[M.m]+" "+M.y:String(M.y);
+  let tx=`Finanzen ${per}${S.set.name?" – "+S.set.name:""}\nUmsatz netto: ${eur(d.rev)} (brutto ${eur(brutto(d.rev))})\nVerkauft: ${d.k30} × 30 l, ${d.k10} × 10 l = ${hl(d.l)} hl\nGebindekosten: ${eur(d.geb)}\nWareneinsatz: ${eur(d.ware)}\nBiersteuer: ${eur(d.st)}\nDeckungsbeitrag: ${eur(d.db)} (${pct(d.db,d.rev)})\nEigenverbrauch/Schwund: ${eur(d.eig)}\nAbfüllverluste: ${eur(d.verl)}\nFixkosten: ${eur(d.fix)}\nErgebnis: ${eur(d.erg)}\n\nNach Sorte:\n`;
+  tx+=Object.keys(d.sorte).sort((a,b)=>d.sorte[b].rev-d.sorte[a].rev).map(k=>{const s=d.sorte[k];return `${k}: ${eur(s.rev)} (${desc(s)}), DB ${eur(s.rev-s.cost)}`}).join("\n");
+  copyText(tx,"Finanzbericht")}
+function csvFin(){const [from,to]=finRange(),q=s=>'"'+String(s??"").replace(/"/g,'""')+'"',n=x=>(+x||0).toFixed(2).replace(".",",");
+  const rows=[["Datum","Kunde","Sorte","30-l-Fässer","Preis 30 l","10-l-Fässer","Preis 10 l","Flaschen","Flaschentyp","Preis je Flasche","hl","Umsatz netto €","Umsatz brutto €","Bezahlt","Notiz"]].concat(S.abgaenge.filter(a=>a.grund===G_VK&&a.ts>=from&&a.ts<to).slice().reverse().map(a=>{const p=apr(a);return[isoDay(a.ts),a.kunde,sk(a.sorte),a.k30,a.fl?"":n(p.p30),a.k10,a.fl?"":n(p.p10),a.fl?a.fl.n:"",a.fl?flName(a.fl):"",a.fl?n(p.p):"",String(litOf(a)/100).replace(".",","),n(arev(a)),n(brutto(arev(a))),a.bez===false?"nein":"ja",a.note]}));
+  download(`braupilot-verkaeufe-${FN==="m"?M.y+"-"+String(M.m+1).padStart(2,"0"):M.y}.csv`,"\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n"),"text/csv")}
+
+/* ---------- Mehr: Daten & Einstellungen ---------- */
+function setSet(k,v){S.set[k]=v;save();render()}
+function datenView(){
+  const s=S.set;
+  return `<div class="card"><div class="tname">Brauerei</div><label for="sname">Name (erscheint auf der Startseite und in Berichten)</label><input type="text" id="sname" value="${esc(s.name)}" onchange="setSet('name',this.value.trim())"></div>
+  <div class="card"><div class="tname">Biersteuer</div>${ufield("sst","Steuersatz je hl und °P",s.steuer,"€",`onchange="setSet('steuer',num(this.value)||0.787)"`)}
+  <div class="chips" style="margin:8px 0 0"><button class="chip sm ${s.steuer===0.787?"on":""}" onclick="setSet('steuer',0.787)">Regelsatz 0,787</button><button class="chip sm ${s.steuer===0.3935?"on":""}" onclick="setSet('steuer',0.3935)">Staffel bis 5.000 hl (50 %): 0,3935</button></div>
+  <label class="chk"><input type="checkbox" ${s.abrunden?"checked":""} onchange="setSet('abrunden',this.checked)"> Nachkommastellen der Stammwürze nicht berücksichtigen</label>
+  <p class="hint">Für Brauereien zwischen 5.000 und 200.000 hl gilt ein gestaffelter Satz – den eigenen Satz oben eintragen.</p></div>
+  <div class="card"><div class="tname">Leergut-Warnung</div><p class="hint" style="margin:2px 0 0">Hinweis auf der Startseite, wenn weniger saubere Fässer da sind.</p><div class="row2">${ufield("m30","Mindestens 30-l",s.min30||"","Stk",`onchange="setSet('min30',int(this.value))"`)}${ufield("m10","Mindestens 10-l",s.min10||"","Stk",`onchange="setSet('min10',int(this.value))"`)}</div></div>
+  ${lagerCard()}
+  <div class="card"><div class="tname">Darstellung</div><div class="chips" style="margin:8px 0 0">${[["auto","Automatisch"],["light","Hell"],["dark","Dunkel"]].map(([k,n])=>`<button class="chip sm ${s.theme===k?"on":""}" onclick="setSet('theme','${k}')">${n}</button>`).join("")}</div></div>
+  <div class="card"><div class="tname">Sicherung</div><p class="hint">Alle Daten liegen nur in diesem Browser auf diesem Gerät. Sichere sie regelmäßig als Datei (z. B. in iCloud Drive).${s.lastBackup?` Letzte Sicherung: ${dstr(s.lastBackup)}.`:""}</p>
+  <div class="row2"><button class="btn" onclick="bkFile()">Als Datei sichern</button><button class="btn ghost" onclick="$('#bkf').click()">Aus Datei laden</button></div><input type="file" id="bkf" accept=".json,application/json,text/plain" style="display:none" onchange="bkRead(this)">
+  <button class="btn ghost wide" style="margin-top:10px" onclick="bkText()">Als Text kopieren oder einfügen</button></div>
+  <div class="card"><div class="tname">Datenbestand</div><p class="hint" style="margin:2px 0 8px">${S.tanks.length} Tanks · ${S.sorten.length} Sorten · ${S.log.length} Abfüllungen · ${S.abgaenge.length} Abgänge · ${S.sude.length} Sude · ${S.rohstoffe.length} Rohstoffe</p><button class="btn danger wide" onclick="if(ok2(this,'Alles löschen? Nochmal tippen'))resetAll()">Alle Daten löschen</button></div>
+  <p class="hint" style="text-align:center">Braupilot ${VERSION} · läuft lokal, ohne Konto</p>`}
+function bkFile(){download(`braupilot-sicherung-${isoDay(Date.now())}.json`,JSON.stringify(S),"application/json");S.set.lastBackup=Date.now();save();setTimeout(render,300);toast("Sicherung erstellt")}
+function bkText(){S.set.lastBackup=Date.now();save();
+  sheet(`<h2>Sicherung als Text</h2><p class="hint">Kopieren und z. B. in Notizen ablegen. Zum Einspielen den Text hier einfügen und „Einspielen“ tippen.</p><textarea id="bk">${esc(JSON.stringify(S))}</textarea>
+  <div class="row2" style="margin-top:10px"><button class="btn ghost" onclick="bkCopy()">Kopieren</button><button class="btn" onclick="bkApply($('#bk').value)">Einspielen</button></div><button class="btn ghost wide" style="margin-top:10px" onclick="closeSheet();render()">Schließen</button>`)}
+async function bkCopy(){const t=$("#bk");t.select();try{await navigator.clipboard.writeText(t.value);toast("Sicherung kopiert")}catch(e){toast("Text markiert, bitte manuell kopieren")}}
+function bkRead(inp){const fl=inp.files&&inp.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>bkApply(rd.result);rd.readAsText(fl);inp.value=""}
+function bkApply(txt){try{const r=JSON.parse(txt);if(!r||!Array.isArray(r.tanks)||!Array.isArray(r.log))throw 0;
+  sheet(`<h2>Sicherung einspielen?</h2><p>Die Sicherung enthält ${r.tanks.length} Tanks und ${r.log.length} Abfüllungen. Die aktuellen Daten auf diesem Gerät werden ersetzt.</p>${btns("closeSheet()","Ersetzen","bkDo()")}`);window._bk=r}catch(e){toast("Sicherung ungültig")}}
+function bkDo(){S=migrate(window._bk);save();closeSheet();render();toast("Sicherung eingespielt")}
+function resetAll(){const keep={theme:S.set.theme};S=migrate(blank());S.set.theme=keep.theme;save();render(true);toast("Alle Daten gelöscht")}
+
+/* ---------- Start ---------- */
+const VIEWS={"start/uebersicht":startView,"sudhaus/plan":planView,"sudhaus/sorten":sortenView,"sudhaus/rohstoffe":rohView,"sudhaus/bedarf":bedarfView,"sudhaus/material":matView,"flaschen/bestand":flBestandView,"flaschen/abfuellen":flFillView,"flaschen/abgaenge":flAbgView,"flaschen/leergut":flLeerView,
+ "keller/gaer":gaerView,"keller/tanks":tanksView,"keller/abfuellen":fillView,"keller/verlauf":logView,"vollgut/bestand":bestandView,"vollgut/abgaenge":abgangView,"vollgut/leergut":leerView,
+ "mehr/rechner":rechnerView,"mehr/berichte":berichteView,"mehr/finanzen":finView,"mehr/einstellungen":datenView};
+parse();save();render();
+</script>
+</body>
+</html>
